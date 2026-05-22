@@ -43,7 +43,7 @@ But GraphQL's strengths are also its constraints.
 
 **HTTP-bound in practice.** The spec is theoretically transport-agnostic, but the ecosystem assumes HTTP POST with a JSON body. Subscriptions assume WebSocket. Running GraphQL over MQTT or Kafka is not a real pattern.
 
-**Versioning is field-level, not operation-level.** GraphQL's `@deprecated` directive marks individual fields as deprecated with a `reason` string. This works for additive schemas where fields accumulate over time. But it cannot express a breaking schema change — a renamed field, a restructured type, a changed return shape. There is no concept of "v2 of this query." The convention is to never break the schema and keep adding fields forever, which works until it doesn't. OpenCALL versions at the operation level: `v1:orders.getItem` and `v2:orders.getItem` coexist with independent schemas, and `v1` has a contractual sunset date.
+**Versioning is field-level, not operation-level.** GraphQL's `@deprecated` directive marks individual fields as deprecated with a `reason` string. This works for additive schemas where fields accumulate over time. But it cannot express a breaking schema change — a renamed field, a restructured type, a changed return shape. There is no concept of "v2 of this query." The convention is to never break the schema and keep adding fields forever, which works until it doesn't. OpenCALL versions at the operation level: `orders.getItem:v1` and `orders.getItem:v2` coexist with independent schemas, and `v1` has a contractual sunset date.
 
 GraphQL solves "I want different shapes of the same data." OpenCALL solves "I want to invoke an operation and track its lifecycle."
 
@@ -153,7 +153,7 @@ The industry standard for REST API description. Massive tooling ecosystem — Sw
 
 But OpenAPI describes REST; it doesn't fix REST. The generated SDK still maps classes to URL segments, methods to HTTP verbs, IDs to path parameters. The spec is a static artifact — a YAML or JSON file checked into a repo. It can drift from the implementation. It can be wrong. It can be out of date. And the codegen output is the REST SDK problem described in [`client.md`](client.md) — hundreds of generated classes that exist solely to reconstruct URLs.
 
-REST API versioning is notoriously inconsistent — URL path (`/v1/`, `/v2/`), custom headers (`Api-Version`), query parameters (`?version=2`), or content negotiation. OpenAPI describes whichever approach the API chose, but doesn't standardize one. OpenCALL standardizes versioning in the operation name itself (`v1:orders.getItem`), with deprecation status and sunset dates in the registry.
+REST API versioning is notoriously inconsistent — URL path (`/v1/`, `/v2/`), custom headers (`Api-Version`), query parameters (`?version=2`), or content negotiation. OpenAPI describes whichever approach the API chose, but doesn't standardize one. OpenCALL standardizes versioning in the operation name itself (`orders.getItem:v1`), with deprecation status and sunset dates in the registry.
 
 OpenAPI is HTTP-only. There is no standard way to describe an MQTT or Kafka binding in an OpenAPI spec.
 

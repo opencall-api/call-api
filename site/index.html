@@ -102,7 +102,7 @@ Content-Type: application/json
 Authorization: Bearer &lt;token&gt;
 
 {
-  "op": "v1:catalog.list",
+  "op": "catalog.list:v1",
   "args": {
     "type": "book",
     "limit": 10
@@ -148,7 +148,7 @@ Authorization: Bearer &lt;token&gt;
         <pre><code>curl -X POST {{API_URL}}/call \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer demo_token" \
-  -d '{"op":"v1:catalog.list","args":{"limit":5}}'</code></pre>
+  -d '{"op":"catalog.list:v1","args":{"limit":5}}'</code></pre>
       </div>
       <p>Or explore the interactive playground:</p>
       <a href="{{APP_URL}}" class="btn btn-primary">Open the Demo App</a>

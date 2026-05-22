@@ -11,7 +11,7 @@ That chain of method calls exists for one reason: to reconstruct `GET /users/123
 Now look at the same intent in OpenCALL:
 
 ```typescript
-const item = await call("v1:orders.getItem", { orderId: "456", itemId: "789" })
+const item = await call("orders.getItem:v1", { orderId: "456", itemId: "789" })
 ```
 
 One call. The operation name carries the intent. The arguments carry the data. There is nothing to reconstruct, nothing to translate, nothing to nest. The wire format IS the developer interface.
@@ -117,7 +117,7 @@ This returns the operation registry — schemas, execution models, auth requirem
   "callVersion": "2026-02-10",
   "operations": [
     {
-      "op": "v1:orders.getItem",
+      "op": "orders.getItem:v1",
       "argsSchema": {
         "type": "object",
         "properties": {
@@ -139,10 +139,10 @@ This returns the operation registry — schemas, execution models, auth requirem
       "authScopes": ["orders:read"],
       "deprecated": true,
       "sunset": "2026-06-01",
-      "replacement": "v2:orders.getItem"
+      "replacement": "orders.getItem:v2"
     },
     {
-      "op": "v2:orders.getItem",
+      "op": "orders.getItem:v2",
       "argsSchema": {
         "type": "object",
         "properties": {
@@ -166,7 +166,7 @@ This returns the operation registry — schemas, execution models, auth requirem
       "authScopes": ["orders:read"]
     },
     {
-      "op": "v1:orders.place",
+      "op": "orders.place:v1",
       "argsSchema": {
         "type": "object",
         "properties": {
@@ -198,15 +198,15 @@ From this, the entire typed "SDK" is generated:
 
 export const orders = {
   /** @deprecated Use orders.getItemV2 instead. Sunset: 2026-06-01 */
-  getItem: (args: { orderId: string; itemId: string }) => call("v1:orders.getItem", args),
+  getItem: (args: { orderId: string; itemId: string }) => call("orders.getItem:v1", args),
 
-  getItemV2: (args: { orderId: string; itemId: string; includeHistory?: boolean }) => call("v2:orders.getItem", args),
+  getItemV2: (args: { orderId: string; itemId: string; includeHistory?: boolean }) => call("orders.getItem:v2", args),
 
-  place: (args: { items: OrderItem[]; shippingAddress: Address }) => call("v1:orders.place", args, { idempotencyKey: crypto.randomUUID() }),
+  place: (args: { items: OrderItem[]; shippingAddress: Address }) => call("orders.place:v1", args, { idempotencyKey: crypto.randomUUID() }),
 } as const
 ```
 
-The generated layer is optional. You can always call `call("v2:orders.getItem", { ... })` directly. The typed wrappers add type safety, but they are a convenience — a few lines of glue over the same single function.
+The generated layer is optional. You can always call `call("orders.getItem:v2", { ... })` directly. The typed wrappers add type safety, but they are a convenience — a few lines of glue over the same single function.
 
 ### IDE Autocomplete for Free
 
@@ -216,16 +216,16 @@ The registry response is JSON Schema. A codegen step that fetches `/.well-known/
 // Generated: call.d.ts
 
 type Operations = {
-  /** @deprecated Use v2:orders.getItem instead. Sunset: 2026-06-01 */
-  "v1:orders.getItem": {
+  /** @deprecated Use orders.getItem:v2 instead. Sunset: 2026-06-01 */
+  "orders.getItem:v1": {
     args: { orderId: string; itemId: string }
     result: { name: string; quantity: number; price: number }
   }
-  "v2:orders.getItem": {
+  "orders.getItem:v2": {
     args: { orderId: string; itemId: string; includeHistory?: boolean }
     result: { name: string; quantity: number; price: number; currency: string }
   }
-  "v1:orders.place": {
+  "orders.place:v1": {
     args: { items: OrderItem[]; shippingAddress: Address }
     result: { orderId: string; estimatedDelivery: string }
   }
@@ -249,7 +249,7 @@ All three execution models start the same way: `POST /call`. The difference is i
 ```json
 // Request
 {
-  "op": "v1:orders.getItem",
+  "op": "orders.getItem:v1",
   "args": { "orderId": "456", "itemId": "789" },
   "ctx": { "requestId": "aaa-bbb-ccc" }
 }
@@ -269,7 +269,7 @@ One request. One response. `state` is `complete`. Read the `result`. Done.
 ```json
 // Request
 {
-  "op": "v1:orders.place",
+  "op": "orders.place:v1",
   "args": { "items": [{ "sku": "WIDGET-1", "quantity": 2 }], "shippingAddress": { "line1": "123 Main St" } },
   "ctx": {
     "requestId": "ddd-eee-fff",
@@ -311,7 +311,7 @@ The client's job is to wait and re-check. The `state` field tells it when to sto
 ```json
 // Request
 {
-  "op": "v1:device.subscribePosition",
+  "op": "device.subscribePosition:v1",
   "args": { "deviceId": "arm-joint-1", "frequencyHz": 100 },
   "ctx": {
     "requestId": "ggg-hhh-iii",
@@ -339,7 +339,7 @@ The response hands back everything the client needs: transport, encoding, schema
 
 ```typescript
 const sub = await call(
-  "v1:device.subscribePosition",
+  "device.subscribePosition:v1",
   {
     deviceId: "arm-joint-1",
     frequencyHz: 100,
@@ -372,7 +372,7 @@ const form = new FormData()
 form.append(
   "envelope",
   JSON.stringify({
-    op: "v1:identity.verify",
+    op: "identity.verify:v1",
     args: {
       fullName: "Jane Smith",
       dateOfBirth: "1990-05-15",
@@ -402,7 +402,7 @@ Clean JSON. No multipart boundary handling.
 
 ```json
 {
-  "op": "v1:identity.verify",
+  "op": "identity.verify:v1",
   "args": {
     "fullName": "Jane Smith",
     "dateOfBirth": "1990-05-15"
@@ -483,15 +483,15 @@ Operations change. Fields get added, schemas get restructured, execution models 
 
 ### Additive Changes Are Free
 
-Adding an optional arg or a new result field is safe. Existing callers ignore fields they don't recognize. The operation stays `v1:orders.getItem` — no version bump needed.
+Adding an optional arg or a new result field is safe. Existing callers ignore fields they don't recognize. The operation stays `orders.getItem:v1` — no version bump needed.
 
 ### Breaking Changes Create a New Version
 
 When a field is removed, renamed, or a type narrows, the server introduces a new version. Both appear in the registry:
 
 ```
-v1:orders.getItem   → deprecated, sunset 2026-06-01
-v2:orders.getItem   → current
+orders.getItem:v1   → deprecated, sunset 2026-06-01
+orders.getItem:v2   → current
 ```
 
 The old version keeps working until its sunset date. The new version is available immediately. Callers migrate on their own schedule.
@@ -502,7 +502,7 @@ An agent reading `/.well-known/ops` sees both versions. The convention is simple
 
 ### No Version Pinning
 
-There is no client-side version negotiation. The server serves the current registry. The client reads it and adapts. If `v1:orders.getItem` disappears after its sunset date, the client gets a `410` with the replacement name in the error payload. The registry is always current — no pinned SDK version to hold you back.
+There is no client-side version negotiation. The server serves the current registry. The client reads it and adapts. If `orders.getItem:v1` disappears after its sunset date, the client gets a `410` with the replacement name in the error payload. The registry is always current — no pinned SDK version to hold you back.
 
 ---
 
@@ -519,7 +519,7 @@ await fetch("https://api.example.com/call", {
     "Content-Type": "application/json",
     Authorization: "Bearer eyJ...",
   },
-  body: JSON.stringify({ op: "v1:orders.getItem", args: { orderId: "456", itemId: "789" } }),
+  body: JSON.stringify({ op: "orders.getItem:v1", args: { orderId: "456", itemId: "789" } }),
 })
 ```
 
@@ -527,7 +527,7 @@ await fetch("https://api.example.com/call", {
 
 ```json
 {
-  "op": "v1:device.readSensor",
+  "op": "device.readSensor:v1",
   "args": { "sensorId": "temp-01" },
   "auth": {
     "iss": "auth.example.com",
@@ -542,7 +542,7 @@ await fetch("https://api.example.com/call", {
 **Streams** — the server issues short-lived credentials as part of the subscription response. The client consumes them and connects. No separate auth flow.
 
 ```typescript
-const sub = await call("v1:device.subscribePosition", { deviceId: "arm-1" })
+const sub = await call("device.subscribePosition:v1", { deviceId: "arm-1" })
 // sub.stream.auth = { credentialType: "bearer", credential: "short-lived-xyz", expiresAt: 1739282400 }
 
 const ws = new WebSocket(sub.stream!.location, {

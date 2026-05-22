@@ -6,11 +6,11 @@ The demo exists to show how a single `POST /call` endpoint serves both human-dri
 
 ## What it demonstrates
 
-- **Operation dispatch** — every action (`v1:catalog.list`, `v1:item.reserve`, `v1:patron.get`, etc.) goes through one `POST /call` endpoint with a JSON envelope.
+- **Operation dispatch** — every action (`catalog.list:v1`, `item.reserve:v1`, `patron.get:v1`, etc.) goes through one `POST /call` endpoint with a JSON envelope.
 - **Async lifecycle** — report generation returns `202 Accepted`, the client polls `GET /ops/:id` until completion, then retrieves output via chunked `GET /ops/:id/chunks`.
 - **Scoped auth** — tokens carry fine-grained scopes (`catalog:read`, `item:reserve`, `item:return`, `report:generate`). The auth page lets you selectively disable scopes to see how the API rejects under-scoped requests.
 - **Agent discovery** — `GET /.well-known/ops` returns a machine-readable operation registry. AI agents read this to understand available operations without documentation.
-- **Media redirects** — `v1:item.getMedia` returns a `303 See Other` with a signed URL to cover images stored in GCS.
+- **Media redirects** — `item.getMedia:v1` returns a `303 See Other` with a signed URL to cover images stored in GCS.
 - **Envelope viewer** — the web app includes a live inspector showing raw request/response envelopes for every API call, so you can see exactly what's on the wire.
 
 ## Architecture
