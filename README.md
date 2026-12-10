@@ -106,11 +106,11 @@ See [`tests/README.md`](tests/README.md) for details on running tests, adding ne
 
 ## Origin
 
-This started with a [blog post](https://daniel.bryar.com.au/posts/2026/02/goodbye-rest-hello-cqrs/) arguing that REST doesn't work for agentic interaction. The spec is the answer to the question that post asked.
+This started with an argument that REST doesn't work for agentic interaction. The spec is the answer to the question that argument asked.
 
 ## Contribute
 
-This is one person's answer to a problem that affects everyone building APIs in 2026. It will only get better with input from others.
+This is one answer to a problem that affects everyone building APIs in 2026. It will only get better with input from others.
 
 - Open an [issue](../../issues) to discuss ideas or problems
 - Submit a PR to propose changes to the spec
