@@ -622,7 +622,7 @@ function App() {
               className="search-input"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="v1:orders.place"
+              placeholder="orders.place:v1"
             />
           </div>
 

@@ -10,7 +10,7 @@
 
 ## Glossary
 
-- **Operation**: A named action invoked via `POST /call` with a versioned name like `v1:todos.create`
+- **Operation**: A named action invoked via `POST /call` with a versioned name like `todos.create:v1`
 - **Registry**: The self-description endpoint at `GET /.well-known/ops` listing all operations and their schemas
 - **Envelope**: The canonical request/response JSON wrapper (`{ op, args, ctx }` / `{ requestId, state, result|error }`)
 - **Domain Error**: A business logic error returned as HTTP 200 with `state=error` (not HTTP 4xx)
@@ -30,8 +30,8 @@
 3. EACH operation in the registry SHALL include: `op`, `argsSchema`, `resultSchema`, `sideEffecting`, `executionModel`
 4. WHEN an operation is side-effecting, THE registry entry SHALL declare `idempotencyRequired: true`
 5. THE `argsSchema` and `resultSchema` SHALL be valid JSON Schema objects with `type: "object"` and `properties`
-6. THE registry SHALL include all six todo operations: `v1:todos.create`, `v1:todos.get`, `v1:todos.list`, `v1:todos.update`, `v1:todos.delete`, `v1:todos.complete`
-7. THE `v1:todos.create` `argsSchema` SHALL list `title` in its `required` array
+6. THE registry SHALL include all six todo operations: `todos.create:v1`, `todos.get:v1`, `todos.list:v1`, `todos.update:v1`, `todos.delete:v1`, `todos.complete:v1`
+7. THE `todos.create:v1` `argsSchema` SHALL list `title` in its `required` array
 8. CRUD operations SHALL declare `executionModel: "sync"`, async operations SHALL declare `"async"`, and streaming operations SHALL declare `"stream"`
 9. THE response SHOULD include `Cache-Control` and `ETag` headers
 
@@ -55,29 +55,29 @@
 #### Acceptance Criteria
 
 **Create:**
-1. `v1:todos.create` SHALL accept `title` (required), `description`, `dueDate`, `labels` (all optional) and SHALL return a todo with generated `id`, `createdAt`, `updatedAt`, and `completed: false`
+1. `todos.create:v1` SHALL accept `title` (required), `description`, `dueDate`, `labels` (all optional) and SHALL return a todo with generated `id`, `createdAt`, `updatedAt`, and `completed: false`
 
 **Read:**
-2. `v1:todos.get` SHALL accept `id` (required) and return the full todo object
-3. WHEN the requested todo does not exist, `v1:todos.get` SHALL return `state=error` with code `TODO_NOT_FOUND`
+2. `todos.get:v1` SHALL accept `id` (required) and return the full todo object
+3. WHEN the requested todo does not exist, `todos.get:v1` SHALL return `state=error` with code `TODO_NOT_FOUND`
 
 **List:**
-4. `v1:todos.list` SHALL accept optional `cursor`, `limit` (default 20, max 100), `completed` (boolean filter), and `label` (string filter)
-5. `v1:todos.list` SHALL return `{ items, cursor, total }` where `items` is an array of todos, `cursor` is a string or null, and `total` is an integer
+4. `todos.list:v1` SHALL accept optional `cursor`, `limit` (default 20, max 100), `completed` (boolean filter), and `label` (string filter)
+5. `todos.list:v1` SHALL return `{ items, cursor, total }` where `items` is an array of todos, `cursor` is a string or null, and `total` is an integer
 
 **Update:**
-6. `v1:todos.update` SHALL accept `id` (required) plus any updatable field, performing a partial update that preserves unspecified fields
-7. `v1:todos.update` SHALL update the `updatedAt` timestamp
-8. WHEN the requested todo does not exist, `v1:todos.update` SHALL return `state=error` with code `TODO_NOT_FOUND`
+6. `todos.update:v1` SHALL accept `id` (required) plus any updatable field, performing a partial update that preserves unspecified fields
+7. `todos.update:v1` SHALL update the `updatedAt` timestamp
+8. WHEN the requested todo does not exist, `todos.update:v1` SHALL return `state=error` with code `TODO_NOT_FOUND`
 
 **Delete:**
-9. `v1:todos.delete` SHALL accept `id` (required) and return `{ deleted: true }`
-10. WHEN the requested todo does not exist, `v1:todos.delete` SHALL return `state=error` with code `TODO_NOT_FOUND`
+9. `todos.delete:v1` SHALL accept `id` (required) and return `{ deleted: true }`
+10. WHEN the requested todo does not exist, `todos.delete:v1` SHALL return `state=error` with code `TODO_NOT_FOUND`
 
 **Complete:**
-11. `v1:todos.complete` SHALL set `completed: true` and `completedAt` to a timestamp
-12. `v1:todos.complete` SHALL be idempotent — completing an already-completed todo SHALL succeed without error
-13. WHEN the requested todo does not exist, `v1:todos.complete` SHALL return `state=error` with code `TODO_NOT_FOUND`
+11. `todos.complete:v1` SHALL set `completed: true` and `completedAt` to a timestamp
+12. `todos.complete:v1` SHALL be idempotent — completing an already-completed todo SHALL succeed without error
+13. WHEN the requested todo does not exist, `todos.complete:v1` SHALL return `state=error` with code `TODO_NOT_FOUND`
 
 ### Requirement 4: Error Handling (REQ-ERR)
 
@@ -98,7 +98,7 @@
 
 #### Acceptance Criteria
 
-1. WHEN the same `ctx.idempotencyKey` is sent with `v1:todos.create`, THE server SHALL return the same result without creating a duplicate todo
+1. WHEN the same `ctx.idempotencyKey` is sent with `todos.create:v1`, THE server SHALL return the same result without creating a duplicate todo
 2. WHEN different idempotency keys are used, THE server SHALL create different todos
 3. WHEN no idempotency key is provided, THE server SHALL allow duplicate creation
 4. NON-side-effecting operations SHALL ignore `ctx.idempotencyKey`
@@ -174,8 +174,8 @@
 
 #### Acceptance Criteria
 
-1. `v1:todos.attach` SHALL accept multipart/form-data with `envelope` and `file` parts
-2. After attachment, `v1:todos.get` SHALL include a `location` object with `uri` pointing to `/media/{id}`
+1. `todos.attach:v1` SHALL accept multipart/form-data with `envelope` and `file` parts
+2. After attachment, `todos.get:v1` SHALL include a `location` object with `uri` pointing to `/media/{id}`
 3. `GET /media/{id}` SHALL return HTTP 303 with a `Location` header; following it SHALL return the binary data
 4. THE registry SHALL declare `mediaSchema` with `name`, `acceptedTypes`, and `maxBytes`
 5. Unsupported MIME types SHALL be rejected with an error
@@ -186,7 +186,7 @@
 
 #### Acceptance Criteria
 
-1. `v1:todos.watch` SHALL return HTTP 202 with `state=streaming` and a `stream` object containing `transport`, `location`, `sessionId`, `encoding`, and `expiresAt`
+1. `todos.watch:v1` SHALL return HTTP 202 with `state=streaming` and a `stream` object containing `transport`, `location`, `sessionId`, `encoding`, and `expiresAt`
 2. Connecting to the `stream.location` via WebSocket SHALL succeed
 3. WHEN a todo is created or updated, THE WebSocket SHALL push a change event with the affected todo
 4. THE registry SHALL declare `executionModel: "stream"` and `supportedTransports: ["wss"]`

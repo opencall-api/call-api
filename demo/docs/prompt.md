@@ -144,18 +144,18 @@ demo/
 │   │   │   ├── scopes.ts              # Scope definitions + enforcement
 │   │   │   └── middleware.ts          # Auth extraction from Authorization header
 │   │   ├── operations/
-│   │   │   ├── catalog-list.ts        # v1:catalog.list (sync)
-│   │   │   ├── catalog-list-legacy.ts # v1:catalog.listLegacy (deprecated → v1:catalog.list)
-│   │   │   ├── item-get.ts            # v1:item.get (sync)
-│   │   │   ├── item-get-media.ts      # v1:item.getMedia (sync)
-│   │   │   ├── item-reserve.ts        # v1:item.reserve (sync, mutating)
-│   │   │   ├── item-return.ts         # v1:item.return (sync, mutating)
-│   │   │   ├── patron-get.ts          # v1:patron.get (sync)
-│   │   │   ├── patron-history.ts      # v1:patron.history (sync)
-│   │   │   ├── patron-fines.ts        # v1:patron.fines (sync) — requires patron:billing
-│   │   │   ├── patron-reservations.ts # v1:patron.reservations (sync)
-│   │   │   ├── catalog-bulk-import.ts # v1:catalog.bulkImport (async) — requires items:manage
-│   │   │   └── report-generate.ts     # v1:report.generate (async)
+│   │   │   ├── catalog-list.ts        # catalog.list:v1 (sync)
+│   │   │   ├── catalog-list-legacy.ts # catalog.listLegacy:v1 (deprecated → catalog.list:v1)
+│   │   │   ├── item-get.ts            # item.get:v1 (sync)
+│   │   │   ├── item-get-media.ts      # item.getMedia:v1 (sync)
+│   │   │   ├── item-reserve.ts        # item.reserve:v1 (sync, mutating)
+│   │   │   ├── item-return.ts         # item.return:v1 (sync, mutating)
+│   │   │   ├── patron-get.ts          # patron.get:v1 (sync)
+│   │   │   ├── patron-history.ts      # patron.history:v1 (sync)
+│   │   │   ├── patron-fines.ts        # patron.fines:v1 (sync) — requires patron:billing
+│   │   │   ├── patron-reservations.ts # patron.reservations:v1 (sync)
+│   │   │   ├── catalog-bulk-import.ts # catalog.bulkImport:v1 (async) — requires items:manage
+│   │   │   └── report-generate.ts     # report.generate:v1 (async)
 │   │   ├── services/
 │   │   │   ├── catalog.ts             # Catalog queries (SQLite)
 │   │   │   ├── media.ts               # GCS signed URL generation
@@ -330,7 +330,7 @@ type LendingRecord = {
 };
 ```
 
-**Overdue item seeding:** Every patron (pre-seeded and newly created) has at least 2 items checked out past their due date with `returnDate = null` and `daysLate > 0`. This ensures the `v1:item.reserve` → `OVERDUE_ITEMS_EXIST` scenario fires initially. The overdue items are real catalog items so the agent can look them up. However, patrons can return items via `v1:item.return` to clear their overdue status and then successfully reserve.
+**Overdue item seeding:** Every patron (pre-seeded and newly created) has at least 2 items checked out past their due date with `returnDate = null` and `daysLate > 0`. This ensures the `item.reserve:v1` → `OVERDUE_ITEMS_EXIST` scenario fires initially. The overdue items are real catalog items so the agent can look them up. However, patrons can return items via `item.return:v1` to clear their overdue status and then successfully reserve.
 
 ### Reservations
 
@@ -347,7 +347,7 @@ type Reservation = {
 };
 ```
 
-Reservations are created by `v1:item.reserve`. In the demo, reservations will initially fail due to overdue items. The patron (or agent acting on their behalf) can return items via `v1:item.return` to clear their overdue status, then successfully reserve.
+Reservations are created by `item.reserve:v1`. In the demo, reservations will initially fail due to overdue items. The patron (or agent acting on their behalf) can return items via `item.return:v1` to clear their overdue status, then successfully reserve.
 
 ---
 
@@ -361,7 +361,7 @@ Each operation is annotated with a compact set of JSDoc tags. The registry is ge
 /**
  * Human-readable description of the operation.
  *
- * @op v1:namespace.operationName
+ * @op namespace.operationName:v1
  * @execution sync|async
  * @timeout 5s
  * @ttl 1h
@@ -369,7 +369,7 @@ Each operation is annotated with a compact set of JSDoc tags. The registry is ge
  * @cache none|server|location
  * @flags sideEffecting? idempotencyRequired? deprecated?
  * @sunset 2026-06-01
- * @replacement v1:other.op
+ * @replacement other.op:v1
  */
 ```
 
@@ -440,7 +440,7 @@ export const result = z.object({
 /**
  * Lists catalog items with optional filtering and pagination.
  *
- * @op v1:catalog.list
+ * @op catalog.list:v1
  * @execution sync
  * @timeout 5s
  * @ttl 1h
@@ -467,7 +467,7 @@ This eliminates separate JSON Schema files entirely. The Zod schemas serve tripl
 
 ---
 
-### `v1:catalog.list` — List catalog items
+### `catalog.list:v1` — List catalog items
 
 `@execution sync` · `@security items:browse` · `@timeout 5s` · `@ttl 1h` · `@cache server`
 
@@ -513,17 +513,17 @@ export const result = z.object({
 
 ---
 
-### `v1:catalog.listLegacy` — Deprecated alias
+### `catalog.listLegacy:v1` — Deprecated alias
 
-`@execution sync` · `@security items:browse` · `@timeout 5s` · `@ttl 1h` · `@cache server` · `@flags deprecated` · `@sunset 2026-06-01` · `@replacement v1:catalog.list`
+`@execution sync` · `@security items:browse` · `@timeout 5s` · `@ttl 1h` · `@cache server` · `@flags deprecated` · `@sunset 2026-06-01` · `@replacement catalog.list:v1`
 
-Same args and result schemas as `v1:catalog.list`. The controller delegates directly to `v1:catalog.list`'s service function. Exists solely to demonstrate the deprecation lifecycle.
+Same args and result schemas as `catalog.list:v1`. The controller delegates directly to `catalog.list:v1`'s service function. Exists solely to demonstrate the deprecation lifecycle.
 
 ```ts
 /**
  * Lists catalog items (legacy endpoint).
  *
- * @op v1:catalog.listLegacy
+ * @op catalog.listLegacy:v1
  * @execution sync
  * @timeout 5s
  * @ttl 1h
@@ -531,7 +531,7 @@ Same args and result schemas as `v1:catalog.list`. The controller delegates dire
  * @cache server
  * @flags deprecated
  * @sunset 2026-06-01
- * @replacement v1:catalog.list
+ * @replacement catalog.list:v1
  */
 export async function v1CatalogListLegacy(
   input: z.infer<typeof args>,
@@ -543,7 +543,7 @@ export async function v1CatalogListLegacy(
 
 ---
 
-### `v1:item.get` — Get item details
+### `item.get:v1` — Get item details
 
 `@execution sync` · `@security items:read` · `@timeout 5s` · `@ttl 1h` · `@cache server`
 
@@ -561,7 +561,7 @@ export const args = z.object({
 
 ---
 
-### `v1:item.getMedia` — Get cover image URL
+### `item.getMedia:v1` — Get cover image URL
 
 `@execution sync` · `@security items:read` · `@timeout 5s` · `@ttl 1h` · `@cache location`
 
@@ -585,7 +585,7 @@ This operation demonstrates the `303` redirect pattern and the `location` respon
 
 ---
 
-### `v1:item.return` — Return a checked-out item
+### `item.return:v1` — Return a checked-out item
 
 `@execution sync` · `@security items:checkin` · `@timeout 5s` · `@ttl 0s` · `@cache none` · `@flags sideEffecting idempotencyRequired`
 
@@ -619,7 +619,7 @@ export const result = z.object({
 | `ITEM_NOT_FOUND`       | `itemId` doesn't exist                    | "No catalog item found with ID '{itemId}'." |
 | `ITEM_NOT_CHECKED_OUT` | Patron doesn't have this item checked out | "You do not have '{title}' checked out."    |
 
-**The demo narrative:** This operation requires `items:checkin`, which agents do not have. When an agent tries `v1:item.return`, it gets a **403 Insufficient Scopes** — the error clearly identifies `items:checkin` as the missing scope. This forces the agent to tell the human: "I can't return books for you — you'll need to return them yourself, then I can reserve." The human returns books via the app's `/account` page (which has the scope), then tells the agent to retry the reservation.
+**The demo narrative:** This operation requires `items:checkin`, which agents do not have. When an agent tries `item.return:v1`, it gets a **403 Insufficient Scopes** — the error clearly identifies `items:checkin` as the missing scope. This forces the agent to tell the human: "I can't return books for you — you'll need to return them yourself, then I can reserve." The human returns books via the app's `/account` page (which has the scope), then tells the agent to retry the reservation.
 
 This demonstrates:
 
@@ -630,7 +630,7 @@ This demonstrates:
 
 ---
 
-### `v1:item.reserve` — Reserve a catalog item for pickup
+### `item.reserve:v1` — Reserve a catalog item for pickup
 
 `@execution sync` · `@security items:write` · `@timeout 5s` · `@ttl 0s` · `@cache none` · `@flags sideEffecting idempotencyRequired`
 
@@ -659,28 +659,28 @@ export const result = z.object({
 
 | Error code            | When                                                   | Message                                                                                                                                    |
 | --------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `OVERDUE_ITEMS_EXIST` | Patron has overdue items                               | "Reservations are not permitted while you have outstanding overdue items. You have {n} overdue item(s). Use v1:patron.get to see details." |
+| `OVERDUE_ITEMS_EXIST` | Patron has overdue items                               | "Reservations are not permitted while you have outstanding overdue items. You have {n} overdue item(s). Use patron.get:v1 to see details." |
 | `ITEM_NOT_FOUND`      | `itemId` doesn't exist                                 | "No catalog item found with ID '{itemId}'."                                                                                                |
 | `ITEM_NOT_AVAILABLE`  | Item exists but `availableCopies` = 0                  | "'{title}' has no copies currently available for reservation."                                                                             |
 | `ALREADY_RESERVED`    | Patron already has an active reservation for this item | "You already have an active reservation for '{title}'."                                                                                    |
 
-**The demo narrative:** This operation is initially designed to fail. Every patron starts with overdue items, so the first `v1:item.reserve` call returns `OVERDUE_ITEMS_EXIST`. The error message tells the caller to check `v1:patron.get` — this guides both human users and AI agents into the next step of the interaction.
+**The demo narrative:** This operation is initially designed to fail. Every patron starts with overdue items, so the first `item.reserve:v1` call returns `OVERDUE_ITEMS_EXIST`. The error message tells the caller to check `patron.get:v1` — this guides both human users and AI agents into the next step of the interaction.
 
 An agent encountering this will naturally:
 
-1. Try `v1:item.reserve` → get `OVERDUE_ITEMS_EXIST` (domain error, HTTP 200)
-2. Call `v1:patron.get` → see the overdue items
-3. Try `v1:item.return` → get **403 Insufficient Scopes** (missing `items:checkin`)
+1. Try `item.reserve:v1` → get `OVERDUE_ITEMS_EXIST` (domain error, HTTP 200)
+2. Call `patron.get:v1` → see the overdue items
+3. Try `item.return:v1` → get **403 Insufficient Scopes** (missing `items:checkin`)
 4. Realize it cannot physically return books → tell the human to return them
 5. Human returns books via the app's `/account` page
 6. Human tells the agent the books are returned
-7. Agent retries `v1:item.reserve` → success
+7. Agent retries `item.reserve:v1` → success
 
 This arc demonstrates three layers of the protocol in sequence: a domain error (business rule), a scope error (authorization boundary), and finally success — all discovered by the agent through protocol signals alone.
 
 ---
 
-### `v1:patron.get` — Get current patron details including overdue items
+### `patron.get:v1` — Get current patron details including overdue items
 
 `@execution sync` · `@security patron:read` · `@timeout 5s` · `@ttl 0s` · `@cache none`
 
@@ -721,11 +721,11 @@ export const result = z.object({
 });
 ```
 
-**Behavior:** Always returns at least 2 overdue items for any new patron (see seed data design). This is intentional — it sets up the `v1:item.reserve` rejection scenario initially. The patron can clear overdue items by returning them via `v1:item.return`.
+**Behavior:** Always returns at least 2 overdue items for any new patron (see seed data design). This is intentional — it sets up the `item.reserve:v1` rejection scenario initially. The patron can clear overdue items by returning them via `item.return:v1`.
 
 ---
 
-### `v1:patron.history` — Get lending history for the current patron
+### `patron.history:v1` — Get lending history for the current patron
 
 `@execution sync` · `@security patron:read` · `@timeout 5s` · `@ttl 5m` · `@cache server`
 
@@ -768,7 +768,7 @@ export const result = z.object({
 
 ---
 
-### `v1:patron.reservations` — List patron's reservations
+### `patron.reservations:v1` — List patron's reservations
 
 `@execution sync` · `@security patron:read` · `@timeout 5s` · `@ttl 0s` · `@cache none`
 
@@ -813,7 +813,7 @@ export const result = z.object({
 
 ---
 
-### `v1:patron.fines` — Get outstanding fines for the current patron
+### `patron.fines:v1` — Get outstanding fines for the current patron
 
 `@execution sync` · `@security patron:billing` · `@timeout 5s` · `@ttl 0s` · `@cache none`
 
@@ -845,7 +845,7 @@ export const result = z.object({
 
 ---
 
-### `v1:catalog.bulkImport` — Bulk import catalog items
+### `catalog.bulkImport:v1` — Bulk import catalog items
 
 `@execution async` · `@security items:manage` · `@timeout 30s` · `@ttl 1h` · `@cache none` · `@flags sideEffecting`
 
@@ -884,7 +884,7 @@ export const result = z.object({
 
 ---
 
-### `v1:report.generate` — Generate lending history report
+### `report.generate:v1` — Generate lending history report
 
 `@execution async` · `@security reports:generate` · `@timeout 30s` · `@ttl 1h` · `@cache none` · `@flags sideEffecting idempotencyRequired`
 
@@ -1018,7 +1018,7 @@ Response:
 }
 ```
 
-Agent tokens are always prefixed with `agent_` (vs `demo_` for human tokens). Agent tokens receive a fixed scope set: `items:browse`, `items:read`, `items:write`, `patron:read`. Agents cannot return items (no `items:checkin` — a robot can't hand a physical book to a librarian), generate reports, or access billing. When an agent tries `v1:item.return`, it gets a 403 with the missing scope clearly identified.
+Agent tokens are always prefixed with `agent_` (vs `demo_` for human tokens). Agent tokens receive a fixed scope set: `items:browse`, `items:read`, `items:write`, `patron:read`. Agents cannot return items (no `items:checkin` — a robot can't hand a physical book to a librarian), generate reports, or access billing. When an agent tries `item.return:v1`, it gets a 403 with the missing scope clearly identified.
 
 **Errors:**
 
@@ -1027,7 +1027,7 @@ Agent tokens are always prefixed with `agent_` (vs `demo_` for human tokens). Ag
 | `INVALID_CARD`     | `cardNumber` is missing or malformed   | 400  |
 | `PATRON_NOT_FOUND` | No patron exists with that card number | 404  |
 
-**Side-effect: patron creation (on `POST /auth` only).** When a human user token is minted, the server checks if a patron with that username exists. If not, it creates one (with a new library card number) and seeds it with 2-3 overdue lending records (randomly selected catalog items, checkout dates 30-60 days ago, due dates in the past). This ensures the `v1:item.reserve` → `OVERDUE_ITEMS_EXIST` scenario works for every patron initially.
+**Side-effect: patron creation (on `POST /auth` only).** When a human user token is minted, the server checks if a patron with that username exists. If not, it creates one (with a new library card number) and seeds it with 2-3 overdue lending records (randomly selected catalog items, checkout dates 30-60 days ago, due dates in the past). This ensures the `item.reserve:v1` → `OVERDUE_ITEMS_EXIST` scenario works for every patron initially.
 
 **Token format:** Opaque string prefixed with `demo_` or `agent_` followed by 32 random hex characters. No JWT. Tokens stored in SQLite with username, scopes, and expiry (24 hours).
 
@@ -1067,14 +1067,14 @@ The app is the human-facing frontend. It wraps the API token in a server-side se
 
 | Scope              | Grants access to                           | Default (human) | Agent  |
 | ------------------ | ------------------------------------------ | --------------- | ------ |
-| `items:browse`     | `v1:catalog.list`, `v1:catalog.listLegacy` | Yes             | Yes    |
-| `items:read`       | `v1:item.get`, `v1:item.getMedia`          | Yes             | Yes    |
-| `items:write`      | `v1:item.reserve`                          | Yes             | Yes    |
-| `items:checkin`    | `v1:item.return`                           | Yes             | **No** |
-| `items:manage`     | `v1:catalog.bulkImport`                    | **No**          | No     |
-| `patron:read`      | `v1:patron.get`, `v1:patron.history`, `v1:patron.reservations` | Yes | Yes |
-| `patron:billing`   | `v1:patron.fines`                          | **No**          | No     |
-| `reports:generate` | `v1:report.generate`                       | Yes             | No     |
+| `items:browse`     | `catalog.list:v1`, `catalog.listLegacy:v1` | Yes             | Yes    |
+| `items:read`       | `item.get:v1`, `item.getMedia:v1`          | Yes             | Yes    |
+| `items:write`      | `item.reserve:v1`                          | Yes             | Yes    |
+| `items:checkin`    | `item.return:v1`                           | Yes             | **No** |
+| `items:manage`     | `catalog.bulkImport:v1`                    | **No**          | No     |
+| `patron:read`      | `patron.get:v1`, `patron.history:v1`, `patron.reservations:v1` | Yes | Yes |
+| `patron:billing`   | `patron.fines:v1`                          | **No**          | No     |
+| `reports:generate` | `report.generate:v1`                       | Yes             | No     |
 
 **Human default set:** `items:browse`, `items:read`, `items:write`, `items:checkin`, `patron:read`, `reports:generate`. The user can uncheck any to test what happens when scopes are insufficient.
 
@@ -1249,7 +1249,7 @@ These behaviors are required by the OpenCALL spec and MUST be implemented:
 
 ### Deprecation
 
-- [ ] `v1:catalog.listLegacy` marked deprecated in registry with `sunset` and `replacement`
+- [ ] `catalog.listLegacy:v1` marked deprecated in registry with `sunset` and `replacement`
 - [ ] Still callable until sunset date
 - [ ] After sunset date → `410` with `OP_REMOVED` and replacement in error `cause`
 
@@ -1264,7 +1264,7 @@ These behaviors are required by the OpenCALL spec and MUST be implemented:
 - **catalog_items** — the lending library catalog
 - **patrons** — patron records (linked to auth tokens by username), includes `card_number`
 - **lending_history** — synthetic lending records (for reports + overdue checks)
-- **reservations** — item reservations (created by `v1:item.reserve`)
+- **reservations** — item reservations (created by `item.reserve:v1`)
 - **operations** — operation instance state (requestId, state, result location, error, timestamps)
 - **auth_tokens** — demo tokens (token, username, scopes JSON, token_type [demo|agent], analytics_id, expires_at)
 - **analytics_visitors** — visitor tracking, non-resetting (id, patron_id, card_number, username, user_agent, ip, referrer, page_views, api_calls, created_at, updated_at)
@@ -1281,7 +1281,7 @@ These behaviors are required by the OpenCALL spec and MUST be implemented:
 Prefixes:
 
 - `covers/` — catalog item cover images (~50 files, seeded from Open Library)
-- `reports/` — generated lending history reports (created by `v1:report.generate`)
+- `reports/` — generated lending history reports (created by `report.generate:v1`)
 - `assets/` — static assets (placeholder cover image)
 
 ---
@@ -1338,7 +1338,7 @@ This is the demo's killer feature. A visitor browses the catalog and simultaneou
 │                             │  REQUEST                    │
 │   📚 Library Catalog        │  POST /call                 │
 │                             │  {                          │
-│   The Great Gatsby          │    "op": "v1:catalog.list", │
+│   The Great Gatsby          │    "op": "catalog.list:v1", │
 │   F. Scott Fitzgerald       │    "args": { "type": "book" │
 │   1925 · 3 copies avail.    │    ...                      │
 │                             ├─────────────────────────────┤
@@ -1398,15 +1398,15 @@ Clicking the badge navigates to `/account`.
 
 - Search box, type filter dropdown, availability toggle
 - Paginated item list
-- Each interaction fires `v1:catalog.list` → shows envelope in viewer
+- Each interaction fires `catalog.list:v1` → shows envelope in viewer
 - Click an item → navigates to item detail
 
 **`/catalog/:id`** — Item detail
 
 - Full item metadata
-- Cover image (loaded via `v1:item.getMedia` → shows the `303` redirect or placeholder in the viewer)
-- Fires `v1:item.get` on load → shows envelope
-- **"Reserve this item" button** → fires `v1:item.reserve`
+- Cover image (loaded via `item.getMedia:v1` → shows the `303` redirect or placeholder in the viewer)
+- Fires `item.get:v1` on load → shows envelope
+- **"Reserve this item" button** → fires `item.reserve:v1`
   - On `OVERDUE_ITEMS_EXIST` error: shows a friendly message "You have overdue items — reservations are blocked" with link to `/account`, PLUS the raw error envelope in the viewer
   - On success: shows reservation confirmation
   - The envelope viewer shows the domain error clearly — this is the teaching moment
@@ -1420,19 +1420,19 @@ Clicking the badge navigates to `/account`.
 
 - Patron card number (prominently displayed, copyable)
 - Patron name
-- Fires `v1:patron.get` on load → shows envelope
+- Fires `patron.get:v1` on load → shows envelope
 - Lists all overdue items with checkout date, due date, days overdue
-- **"Return" button** next to each overdue item → fires `v1:item.return`
+- **"Return" button** next to each overdue item → fires `item.return:v1`
   - Shows the return confirmation in the envelope viewer
   - Updates the overdue list in real-time
   - When all overdue items are returned, shows a success message: "All items returned! You can now reserve items."
-- Lending history section: fires `v1:patron.history` → paginated list with status filter
+- Lending history section: fires `patron.history:v1` → paginated list with status filter
 - Message: "Share your library card number with an AI agent to let it browse and reserve on your behalf."
 
 **`/reports`** — Report generator
 
 - Form: format (CSV/JSON), item type filter, date range
-- "Generate Report" button fires `v1:report.generate`
+- "Generate Report" button fires `report.generate:v1`
 - Envelope viewer shows the full async lifecycle:
   1. `202` → `state=accepted` with `location`
   2. Polling → `state=pending` (auto-polls with progress indicator)
@@ -1444,7 +1444,7 @@ Clicking the badge navigates to `/account`.
 
 - If a user unchecked a scope and tries to use a feature that requires it, the app shows the `403` error envelope inline in the viewer alongside a friendly message
 - No dedicated `/forbidden` page — this happens naturally anywhere a scope is missing
-- The `v1:patron.fines` and `v1:catalog.bulkImport` operations are shown in the registry but always 403
+- The `patron.fines:v1` and `catalog.bulkImport:v1` operations are shown in the registry but always 403
 
 ### Envelope viewer: data model
 
@@ -1456,7 +1456,7 @@ The client maintains two in-memory stores that drive the envelope viewer. Both a
 type RequestEntry = {
   timestamp: number; // Date.now() when the request was sent — also the Map key
   requestId: string; // from the response (links to responses Map)
-  op: string; // e.g. "v1:catalog.list"
+  op: string; // e.g. "catalog.list:v1"
   method: string; // "POST"
   url: string; // "${API_URL}/call" (masked token in headers)
   headers: Record<string, string>;
@@ -1489,7 +1489,7 @@ type ResponseEntry = {
 };
 ```
 
-**Why arrays for responses:** A single request like `v1:report.generate` produces multiple responses — the initial `202 Accepted`, then polling responses with `state=pending`, then the final `state=complete`. Storing the full chain lets the viewer show the async lifecycle progression.
+**Why arrays for responses:** A single request like `report.generate:v1` produces multiple responses — the initial `202 Accepted`, then polling responses with `state=pending`, then the final `state=complete`. Storing the full chain lets the viewer show the async lifecycle progression.
 
 **Clear button:** Calls `requests.clear()` and `responses.clear()`, then re-renders.
 
@@ -1684,7 +1684,7 @@ The response includes a `token`. Use it as a bearer token on all subsequent requ
 
 - **Capability declaration, not a script.** The agent instructions contain only what the agent cannot discover from the protocol: the auth mechanism (which is outside the spec), the base URL, and the existence of `/.well-known/ops`. Everything else — operations, schemas, error handling, multi-step workflows — must be discovered through the protocol. This is what the demo proves.
 - **No operation listing.** The instructions do not list available operations. The agent reads `/.well-known/ops` to discover them. If the registry is well-designed, the agent doesn't need a cheat sheet.
-- **No workflow scripting.** The instructions do not describe the overdue→return→reserve workflow. The agent encounters `OVERDUE_ITEMS_EXIST` as a domain error (HTTP 200, `state=error`) with a message like "You have 2 overdue item(s). Use v1:patron.get to see details." The agent follows the error's guidance — that's the protocol working as designed.
+- **No workflow scripting.** The instructions do not describe the overdue→return→reserve workflow. The agent encounters `OVERDUE_ITEMS_EXIST` as a domain error (HTTP 200, `state=error`) with a message like "You have 2 overdue item(s). Use patron.get:v1 to see details." The agent follows the error's guidance — that's the protocol working as designed.
 - **No scope pre-declaration.** The instructions do not tell the agent which scopes it has or which operations will 403. The agent discovers its permissions by reading the registry (which lists required scopes per operation) and by encountering 403 responses with clear error messages listing the missing scope.
 - **Library card number as agent entry point.** The agent must ask the user for their card number before doing anything. This is the one piece of out-of-band information the agent needs. It creates a realistic interaction pattern (like a librarian asking "Can I see your library card?") and ties the agent's actions to a specific patron.
 - **The demo's proof point.** A well-designed agent hitting this service should: (1) read the registry, (2) understand what operations exist and what they require, (3) call operations, (4) interpret domain errors and follow their guidance, (5) navigate multi-step workflows without prior knowledge. If this works, it proves OpenCALL's self-describing design is sufficient for autonomous agent interaction — no MCP server, no custom integration, no scripted behavior.
@@ -1804,12 +1804,12 @@ The parser uses a simple regex/string approach on JSDoc blocks — no need for a
 
 | Code                       | When                                                                                            |
 | -------------------------- | ----------------------------------------------------------------------------------------------- |
-| `ITEM_NOT_FOUND`           | `v1:item.get`, `v1:item.getMedia`, `v1:item.reserve`, or `v1:item.return` with unknown `itemId` |
-| `ITEM_NOT_AVAILABLE`       | `v1:item.reserve` when item has no available copies                                             |
-| `ITEM_NOT_CHECKED_OUT`     | `v1:item.return` when patron doesn't have this item checked out                                 |
-| `OVERDUE_ITEMS_EXIST`      | `v1:item.reserve` when patron has overdue items                                                 |
-| `ALREADY_RESERVED`         | `v1:item.reserve` when patron already has an active reservation for this item                   |
-| `REPORT_GENERATION_FAILED` | `v1:report.generate` internal failure                                                           |
+| `ITEM_NOT_FOUND`           | `item.get:v1`, `item.getMedia:v1`, `item.reserve:v1`, or `item.return:v1` with unknown `itemId` |
+| `ITEM_NOT_AVAILABLE`       | `item.reserve:v1` when item has no available copies                                             |
+| `ITEM_NOT_CHECKED_OUT`     | `item.return:v1` when patron doesn't have this item checked out                                 |
+| `OVERDUE_ITEMS_EXIST`      | `item.reserve:v1` when patron has overdue items                                                 |
+| `ALREADY_RESERVED`         | `item.reserve:v1` when patron already has an active reservation for this item                   |
+| `REPORT_GENERATION_FAILED` | `report.generate:v1` internal failure                                                           |
 
 ---
 

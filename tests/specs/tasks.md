@@ -114,7 +114,7 @@ This document outlines the implementation tasks for the OpenCALL todo example AP
 4. Each op has required registry fields
 5. argsSchema is JSON Schema with type: "object"
 6. Side-effecting ops declare idempotencyRequired
-7. v1:todos.create requires title
+7. todos.create:v1 requires title
 8. All ops use sync execution model
 9. Response includes caching headers
 

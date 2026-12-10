@@ -22,7 +22,7 @@ POST /call
 
 ```json
 {
-  "op": "v1:orders.getItem",
+  "op": "orders.getItem:v1",
   "args": { "orderId": "456", "itemId": "789" }
 }
 ```
@@ -45,7 +45,7 @@ POST /ops/v1/orders/getItem
 - **Result retention** — async responses include `expiresAt` (Unix epoch seconds) so clients and agents know when results expire. No surprise 404s
 - **Self-describing** — `GET /.well-known/ops` returns the full operation registry with schemas, execution models, and constraints. Agents ground themselves. Clients generate themselves
 - **Code-generated registry** — the operation registry at `/.well-known/ops` is designed to be generated from source code annotations (JSDoc, decorators, doc comments), not hand-maintained. Multi-team ownership via namespaces
-- **Versioned operations** — version-prefixed names (`v1:orders.getItem`), additive-first evolution rules, and a deprecation lifecycle with contractual sunset dates
+- **Versioned operations** — version-suffixed names (`orders.getItem:v1`), additive-first evolution rules, and a deprecation lifecycle with contractual sunset dates
 - **Transport-aware auth** — HTTP uses headers, MQTT/Kafka use envelope auth, QUIC uses built-in TLS. One auth model, transport-specific enforcement
 - **Caching, three ways** — server-side per-operation caches, path-addressed endpoints with deterministic ETags for edge/CDN caching of non-mutating operations, or `location` indirection for static result assets
 - **Observability built in** — responses carry an op name and timing; the registry declares span names, traced attributes, and sensitive fields that handlers must redact before emitting telemetry
