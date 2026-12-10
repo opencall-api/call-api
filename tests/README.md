@@ -117,18 +117,18 @@ API_URL=http://localhost:3000 bun test
 
 | Operation | Model | Auth | Description |
 |-----------|-------|------|-------------|
-| `v1:todos.create` | sync | `todos:write` | Create a todo |
-| `v1:todos.get` | sync | `todos:read` | Get a todo by ID |
-| `v1:todos.list` | sync | `todos:read` | List todos with filters and pagination |
-| `v1:todos.update` | sync | `todos:write` | Partial update a todo |
-| `v1:todos.delete` | sync | `todos:write` | Delete a todo |
-| `v1:todos.complete` | sync | `todos:write` | Mark a todo complete (idempotent) |
-| `v1:todos.export` | async | `todos:read` | Export todos as CSV/JSON |
-| `v1:reports.generate` | async | `reports:read` | Generate a summary report |
-| `v1:todos.search` | sync | `todos:read` | Search (deprecated, returns 410) |
-| `v1:todos.attach` | sync | `todos:write` | Attach media to a todo |
-| `v1:todos.watch` | stream | `todos:read` | Watch for changes via WebSocket |
-| `v1:debug.simulateError` | sync | none | Simulate error status codes |
+| `todos.create:v1` | sync | `todos:write` | Create a todo |
+| `todos.get:v1` | sync | `todos:read` | Get a todo by ID |
+| `todos.list:v1` | sync | `todos:read` | List todos with filters and pagination |
+| `todos.update:v1` | sync | `todos:write` | Partial update a todo |
+| `todos.delete:v1` | sync | `todos:write` | Delete a todo |
+| `todos.complete:v1` | sync | `todos:write` | Mark a todo complete (idempotent) |
+| `todos.export:v1` | async | `todos:read` | Export todos as CSV/JSON |
+| `reports.generate:v1` | async | `reports:read` | Generate a summary report |
+| `todos.search:v1` | sync | `todos:read` | Search (deprecated, returns 410) |
+| `todos.attach:v1` | sync | `todos:write` | Attach media to a todo |
+| `todos.watch:v1` | stream | `todos:read` | Watch for changes via WebSocket |
+| `debug.simulateError:v1` | sync | none | Simulate error status codes |
 
 ## Folder Structure
 
