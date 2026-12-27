@@ -90,13 +90,14 @@ public final class Registry {
     public static Map<String, Object> buildRegistry() {
         LinkedHashMap<String, Object> registry = new LinkedHashMap<>();
         registry.put("callVersion", "2026-02-10");
+        registry.put("endpoints", List.of("rpc", "path"));
 
         List<Map<String, Object>> operations = new ArrayList<>();
 
-        // v1:todos.create
+        // todos.create:v1
         {
             LinkedHashMap<String, Object> op = new LinkedHashMap<>();
-            op.put("op", "v1:todos.create");
+            op.put("op", "todos.create:v1");
             op.put("description", "Create a new todo item");
 
             LinkedHashMap<String, Object> argsSchema = new LinkedHashMap<>();
@@ -119,10 +120,10 @@ public final class Registry {
             operations.add(op);
         }
 
-        // v1:todos.get
+        // todos.get:v1
         {
             LinkedHashMap<String, Object> op = new LinkedHashMap<>();
-            op.put("op", "v1:todos.get");
+            op.put("op", "todos.get:v1");
             op.put("description", "Get a todo item by ID");
 
             LinkedHashMap<String, Object> argsSchema = new LinkedHashMap<>();
@@ -139,13 +140,15 @@ public final class Registry {
             op.put("idempotencyRequired", false);
             op.put("executionModel", "sync");
             op.put("authScopes", List.of("todos:read"));
+            op.put("cache", orderedMap("enabled", true, "ttl", 60, "scope", "private"));
+            op.put("get", Map.of("path", List.of("id")));
             operations.add(op);
         }
 
-        // v1:todos.list
+        // todos.list:v1
         {
             LinkedHashMap<String, Object> op = new LinkedHashMap<>();
-            op.put("op", "v1:todos.list");
+            op.put("op", "todos.list:v1");
             op.put("description", "List todo items with optional filters and pagination");
 
             LinkedHashMap<String, Object> argsSchema = new LinkedHashMap<>();
@@ -174,10 +177,10 @@ public final class Registry {
             operations.add(op);
         }
 
-        // v1:todos.update
+        // todos.update:v1
         {
             LinkedHashMap<String, Object> op = new LinkedHashMap<>();
-            op.put("op", "v1:todos.update");
+            op.put("op", "todos.update:v1");
             op.put("description", "Update a todo item");
 
             LinkedHashMap<String, Object> argsSchema = new LinkedHashMap<>();
@@ -202,10 +205,10 @@ public final class Registry {
             operations.add(op);
         }
 
-        // v1:todos.delete
+        // todos.delete:v1
         {
             LinkedHashMap<String, Object> op = new LinkedHashMap<>();
-            op.put("op", "v1:todos.delete");
+            op.put("op", "todos.delete:v1");
             op.put("description", "Delete a todo item");
 
             LinkedHashMap<String, Object> argsSchema = new LinkedHashMap<>();
@@ -233,10 +236,10 @@ public final class Registry {
             operations.add(op);
         }
 
-        // v1:todos.complete
+        // todos.complete:v1
         {
             LinkedHashMap<String, Object> op = new LinkedHashMap<>();
-            op.put("op", "v1:todos.complete");
+            op.put("op", "todos.complete:v1");
             op.put("description", "Mark a todo item as complete");
 
             LinkedHashMap<String, Object> argsSchema = new LinkedHashMap<>();
@@ -256,10 +259,10 @@ public final class Registry {
             operations.add(op);
         }
 
-        // v1:todos.export
+        // todos.export:v1
         {
             LinkedHashMap<String, Object> op = new LinkedHashMap<>();
-            op.put("op", "v1:todos.export");
+            op.put("op", "todos.export:v1");
             op.put("description", "Export all todos in CSV or JSON format");
 
             LinkedHashMap<String, Object> argsSchema = new LinkedHashMap<>();
@@ -292,10 +295,10 @@ public final class Registry {
             operations.add(op);
         }
 
-        // v1:reports.generate
+        // reports.generate:v1
         {
             LinkedHashMap<String, Object> op = new LinkedHashMap<>();
-            op.put("op", "v1:reports.generate");
+            op.put("op", "reports.generate:v1");
             op.put("description", "Generate a summary report of todos");
 
             LinkedHashMap<String, Object> argsSchema = new LinkedHashMap<>();
@@ -330,11 +333,11 @@ public final class Registry {
             operations.add(op);
         }
 
-        // v1:todos.search
+        // todos.search:v1
         {
             LinkedHashMap<String, Object> op = new LinkedHashMap<>();
-            op.put("op", "v1:todos.search");
-            op.put("description", "Search todos by query (deprecated, use v1:todos.list with label filter)");
+            op.put("op", "todos.search:v1");
+            op.put("description", "Search todos by query (deprecated, use todos.list:v1 with label filter)");
 
             LinkedHashMap<String, Object> argsSchema = new LinkedHashMap<>();
             argsSchema.put("type", "object");
@@ -358,14 +361,14 @@ public final class Registry {
             op.put("authScopes", List.of("todos:read"));
             op.put("deprecated", true);
             op.put("sunset", "2025-01-01");
-            op.put("replacement", "v1:todos.list");
+            op.put("replacement", "todos.list:v1");
             operations.add(op);
         }
 
-        // v1:debug.simulateError
+        // debug.simulateError:v1
         {
             LinkedHashMap<String, Object> op = new LinkedHashMap<>();
-            op.put("op", "v1:debug.simulateError");
+            op.put("op", "debug.simulateError:v1");
             op.put("description", "Simulate a server error for testing (test-only)");
 
             LinkedHashMap<String, Object> argsSchema = new LinkedHashMap<>();
@@ -401,10 +404,10 @@ public final class Registry {
             operations.add(op);
         }
 
-        // v1:todos.watch
+        // todos.watch:v1
         {
             LinkedHashMap<String, Object> op = new LinkedHashMap<>();
-            op.put("op", "v1:todos.watch");
+            op.put("op", "todos.watch:v1");
             op.put("description", "Watch for changes to todo items via WebSocket stream");
 
             LinkedHashMap<String, Object> argsSchema = new LinkedHashMap<>();
@@ -431,10 +434,10 @@ public final class Registry {
             operations.add(op);
         }
 
-        // v1:todos.attach
+        // todos.attach:v1
         {
             LinkedHashMap<String, Object> op = new LinkedHashMap<>();
-            op.put("op", "v1:todos.attach");
+            op.put("op", "todos.attach:v1");
             op.put("description", "Attach a file to a todo item");
 
             LinkedHashMap<String, Object> argsSchema = new LinkedHashMap<>();

@@ -1,4 +1,5 @@
-import { zodToJsonSchema } from "zod-to-json-schema";
+import type { CachePolicy, GetPolicy, RegistryEndpoint } from "@opencall/types";
+import { z } from "zod";
 import {
   CreateTodoArgsSchema,
   GetTodoArgsSchema,
@@ -22,10 +23,9 @@ import {
   DeleteTodoResultSchema,
 } from "./schemas";
 
-function toJsonSchema(zodSchema: Parameters<typeof zodToJsonSchema>[0]) {
-  const schema = zodToJsonSchema(zodSchema) as Record<string, unknown>;
-  delete schema.$schema;
-  return schema;
+function toJsonSchema(zodSchema: z.ZodType) {
+  const { $schema: _, ...schema } = z.toJSONSchema(zodSchema, { io: "input" });
+  return schema as Record<string, unknown>;
 }
 
 export interface RegistryOperation {
@@ -45,16 +45,20 @@ export interface RegistryOperation {
   supportedEncodings?: string[];
   frameSchema?: Record<string, unknown>;
   ttlSeconds?: number;
+  cache?: CachePolicy;
+  get?: GetPolicy;
 }
 
 export interface Registry {
   callVersion: string;
+  endpoints: RegistryEndpoint[];
   operations: RegistryOperation[];
 }
 
 export function buildRegistry(): Registry {
   return {
     callVersion: "2026-02-10",
+    endpoints: ["rpc", "path"],
     operations: [
       {
         op: "todos.create:v1",
@@ -75,6 +79,8 @@ export function buildRegistry(): Registry {
         idempotencyRequired: false,
         executionModel: "sync",
         authScopes: ["todos:read"],
+        cache: { enabled: true, ttl: 60, scope: "private" },
+        get: { path: ["id"] },
       },
       {
         op: "todos.list:v1",

@@ -4,6 +4,7 @@ import { resetStorage, type MediaFile, getStreamSession, setBroadcastFn, resetSt
 import { registerToken, resetTokenStore } from "./auth";
 import { getInstance, resetInstances } from "./state";
 import { getMedia, resetMedia } from "./media";
+import { handlePathAddress, operationAt } from "./path-endpoint";
 import { validateEnvelope } from "@opencall/server";
 import type { ServerWebSocket } from "bun";
 
@@ -99,8 +100,13 @@ export function createServer(port: number = 3000) {
         );
       }
 
-      // POST /call — operation invocation
-      if (req.method === "POST" && url.pathname === "/call") {
+      // GET /ops/{path}/{version}/{arg}... — read-only operations
+      const answered = handlePathAddress(req, registry);
+      if (answered) return answered;
+
+      // POST /call and POST /ops/{path}/{version} — operation invocation
+      const pathOp = operationAt(url.pathname);
+      if (req.method === "POST" && (url.pathname === "/call" || pathOp)) {
         return (async () => {
           const contentType = req.headers.get("content-type") || "";
           let envelope: unknown;
@@ -160,6 +166,21 @@ export function createServer(port: number = 3000) {
                 { status: 400 }
               );
             }
+          }
+
+          if (pathOp && envelope !== null && typeof envelope === "object") {
+            const { op = pathOp } = envelope as { op?: unknown };
+            if (op !== pathOp) {
+              return Response.json(
+                {
+                  requestId: crypto.randomUUID(),
+                  state: "error",
+                  error: { code: "INVALID_REQUEST", message: "'op' does not match the address" },
+                },
+                { status: 400 }
+              );
+            }
+            envelope = { ...envelope, op };
           }
 
           const authHeader = req.headers.get("authorization");

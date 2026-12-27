@@ -190,3 +190,23 @@
 2. Connecting to the `stream.location` via WebSocket SHALL succeed
 3. WHEN a todo is created or updated, THE WebSocket SHALL push a change event with the affected todo
 4. THE registry SHALL declare `executionModel: "stream"` and `supportedTransports: ["wss"]`
+
+### Requirement 14: Path Endpoint (REQ-PATH)
+
+#### Acceptance Criteria
+
+1. The registry SHALL list `"path"` in `endpoints`
+2. WHEN a client sends `POST /ops/{path}/{version}` THE API SHALL respond as it would to `POST /call`
+3. IF the body names a different `op` THEN THE API SHALL return `400`
+4. THE API SHALL NOT answer a `POST` with an `ETag` or `304`
+
+### Requirement 15: GET for Read-Only Operations (REQ-GET)
+
+The rules are in the specification, under "GET for Read-Only Operations". `todos.get:v1` allows `GET`.
+
+#### Acceptance Criteria
+
+1. WHEN a client sends `GET /ops/todos/get/v1/{id}` THE API SHALL return the todo with `Cache-Control`, `ETag` and `Vary`
+2. WHEN `If-None-Match` matches the current result THE API SHALL return `304`, after it has authorized the caller
+3. IF the address breaks an address rule THEN THE API SHALL return `400`, `405` or `410`
+4. Every response other than a complete result SHALL be `no-store`

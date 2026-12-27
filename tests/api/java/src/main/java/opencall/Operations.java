@@ -438,7 +438,7 @@ public final class Operations {
         Map<String, Object> args = asArgs(rawArgs);
         String format = validateEnum(args, "format", List.of("csv", "json"), false, "csv");
 
-        State.OperationInstance instance = State.createInstance(requestId, "v1:todos.export");
+        State.OperationInstance instance = State.createInstance(requestId, "todos.export:v1");
 
         Timer timer1 = new Timer(true);
         timer1.schedule(new java.util.TimerTask() {
@@ -496,7 +496,7 @@ public final class Operations {
         Map<String, Object> args = asArgs(rawArgs);
         String reportType = validateEnum(args, "type", List.of("summary", "detailed"), false, "summary");
 
-        State.OperationInstance instance = State.createInstance(requestId, "v1:reports.generate");
+        State.OperationInstance instance = State.createInstance(requestId, "reports.generate:v1");
 
         Timer timer1 = new Timer(true);
         timer1.schedule(new java.util.TimerTask() {
@@ -730,73 +730,73 @@ public final class Operations {
     static {
         Map<String, OperationEntry> ops = new LinkedHashMap<>();
 
-        ops.put("v1:todos.create", new OperationEntry(
+        ops.put("todos.create:v1", new OperationEntry(
             Operations::todosCreate, null, null,
             true, List.of("todos:write"), "sync",
             false, null, null, false
         ));
 
-        ops.put("v1:todos.get", new OperationEntry(
+        ops.put("todos.get:v1", new OperationEntry(
             Operations::todosGet, null, null,
             false, List.of("todos:read"), "sync",
             false, null, null, false
         ));
 
-        ops.put("v1:todos.list", new OperationEntry(
+        ops.put("todos.list:v1", new OperationEntry(
             Operations::todosList, null, null,
             false, List.of("todos:read"), "sync",
             false, null, null, false
         ));
 
-        ops.put("v1:todos.update", new OperationEntry(
+        ops.put("todos.update:v1", new OperationEntry(
             Operations::todosUpdate, null, null,
             true, List.of("todos:write"), "sync",
             false, null, null, false
         ));
 
-        ops.put("v1:todos.delete", new OperationEntry(
+        ops.put("todos.delete:v1", new OperationEntry(
             Operations::todosDelete, null, null,
             true, List.of("todos:write"), "sync",
             false, null, null, false
         ));
 
-        ops.put("v1:todos.complete", new OperationEntry(
+        ops.put("todos.complete:v1", new OperationEntry(
             Operations::todosComplete, null, null,
             true, List.of("todos:write"), "sync",
             false, null, null, false
         ));
 
-        ops.put("v1:todos.export", new OperationEntry(
+        ops.put("todos.export:v1", new OperationEntry(
             null, Operations::todosExport, null,
             false, List.of("todos:read"), "async",
             false, null, null, false
         ));
 
-        ops.put("v1:reports.generate", new OperationEntry(
+        ops.put("reports.generate:v1", new OperationEntry(
             null, Operations::reportsGenerate, null,
             false, List.of("reports:read"), "async",
             false, null, null, false
         ));
 
-        ops.put("v1:todos.search", new OperationEntry(
+        ops.put("todos.search:v1", new OperationEntry(
             Operations::todosSearch, null, null,
             false, List.of("todos:read"), "sync",
-            true, "2025-01-01", "v1:todos.list", false
+            true, "2025-01-01", "todos.list:v1", false
         ));
 
-        ops.put("v1:debug.simulateError", new OperationEntry(
+        ops.put("debug.simulateError:v1", new OperationEntry(
             Operations::debugSimulateError, null, null,
             false, List.of(), "sync",
             false, null, null, false
         ));
 
-        ops.put("v1:todos.attach", new OperationEntry(
+        ops.put("todos.attach:v1", new OperationEntry(
             null, null, null,
             true, List.of("todos:write"), "sync",
             false, null, null, true
         ));
 
-        ops.put("v1:todos.watch", new OperationEntry(
+        ops.put("todos.watch:v1", new OperationEntry(
             null, null, Operations::todosWatch,
             false, List.of("todos:read"), "stream",
             false, null, null, false
