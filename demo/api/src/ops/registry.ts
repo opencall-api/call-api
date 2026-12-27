@@ -1,6 +1,11 @@
-import { buildRegistry as buildServerRegistry, type OperationModule } from "@opencall/server";
+import {
+  buildRegistry as buildServerRegistry,
+  type OperationModule,
+  type RegistryResponse,
+} from "@opencall/server";
 import { join, dirname } from "node:path";
 
+let cachedRegistry: RegistryResponse | null = null;
 let cachedJson: string | null = null;
 let cachedETag: string | null = null;
 let cachedModules: Map<string, OperationModule> = new Map();
@@ -9,13 +14,19 @@ export function getOperationModules(): Map<string, OperationModule> {
   return cachedModules;
 }
 
+export function getRegistry(): RegistryResponse {
+  if (!cachedRegistry) throw new Error("Registry not initialized");
+  return cachedRegistry;
+}
+
 export async function buildRegistry(): Promise<void> {
   const opsDir = join(dirname(new URL(import.meta.url).pathname), "..", "operations");
-  const { modules, json, etag } = await buildServerRegistry({
+  const { registry, modules, json, etag } = await buildServerRegistry({
     opsDir,
     endpoints: ["rpc", "path"],
     callVersion: process.env.CALL_VERSION,
   });
+  cachedRegistry = registry;
   cachedJson = json;
   cachedETag = etag;
   cachedModules = modules;

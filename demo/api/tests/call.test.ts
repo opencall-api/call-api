@@ -147,6 +147,17 @@ describe("catalog.list:v1", () => {
 
 // ── catalog.listLegacy ──────────────────────────────────────────────────
 
+/** Run `fn` with the clock on a day before catalog.listLegacy's sunset date. */
+async function beforeSunset<T>(fn: () => Promise<T>): Promise<T> {
+  const realDateNow = Date.now;
+  Date.now = () => new Date("2026-05-01T00:00:00Z").getTime();
+  try {
+    return await fn();
+  } finally {
+    Date.now = realDateNow;
+  }
+}
+
 describe("catalog.listLegacy:v1", () => {
   let token: string;
 
@@ -156,7 +167,7 @@ describe("catalog.listLegacy:v1", () => {
   });
 
   test("returns same shape as catalog.list", async () => {
-    const res = await call("catalog.listLegacy:v1", {}, undefined, token);
+    const res = await beforeSunset(() => call("catalog.listLegacy:v1", {}, undefined, token));
     expect(res.status).toBe(200);
     expect(res.body.state).toBe("complete");
 
@@ -185,7 +196,7 @@ describe("catalog.listLegacy:v1", () => {
   });
 
   test("delegates to same service (results match catalog.list)", async () => {
-    const legacy = await call("catalog.listLegacy:v1", { limit: 5 }, undefined, token);
+    const legacy = await beforeSunset(() => call("catalog.listLegacy:v1", { limit: 5 }, undefined, token));
     const modern = await call("catalog.list:v1", { limit: 5 }, undefined, token);
 
     const legacyResult = legacy.body.result as { items: Array<{ id: string }>; total: number };
@@ -236,7 +247,7 @@ describe("catalog.listLegacy:v1 — 410 sunset", () => {
   });
 
   test("still works before sunset date", async () => {
-    const res = await call("catalog.listLegacy:v1", {}, undefined, token);
+    const res = await beforeSunset(() => call("catalog.listLegacy:v1", {}, undefined, token));
     expect(res.status).toBe(200);
     expect(res.body.state).toBe("complete");
   });

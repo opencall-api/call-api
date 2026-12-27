@@ -25,6 +25,8 @@ Four audiences:
 - `POST /call` — operation invocation (the only write endpoint)
 - `GET /call` — 405 Method Not Allowed with `Allow: POST` header and error body per spec
 - `GET /.well-known/ops` — operation registry (self-description)
+- `POST /ops/{path}/{version}` — the same operations, one address each
+- `GET /ops/{path}/{version}/{arg}...` — operations with `@get`, so that browsers can cache them
 - `GET /ops/{requestId}` — async operation polling
 - `GET /ops/{requestId}/chunks?cursor=...` — chunked result retrieval
 - `POST /auth` — mint a demo token for human users (returns token + metadata)
@@ -545,7 +547,7 @@ export async function v1CatalogListLegacy(
 
 ### `item.get:v1` — Get item details
 
-`@execution sync` · `@security items:read` · `@timeout 5s` · `@ttl 1h` · `@cache server`
+`@execution sync` · `@security items:read` · `@timeout 5s` · `@cache private` · `@cacheTtl 0` · `@get itemId`
 
 **Args (Zod):**
 

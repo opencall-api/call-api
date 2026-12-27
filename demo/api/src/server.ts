@@ -1,6 +1,6 @@
 import { getDb, closeDb } from "./db/connection.ts";
 import { buildRegistry, handleRegistryRequest, getOperationModules } from "./ops/registry.ts";
-import { dispatch, registerOperations } from "./call/dispatcher.ts";
+import { dispatch, dispatchGet, operationAt, registerOperations } from "./call/dispatcher.ts";
 import { handleHumanAuth, handleAgentAuth } from "./auth/handlers.ts";
 import { handlePolling } from "./ops/polling.ts";
 import { handleChunks } from "./ops/chunks.ts";
@@ -19,8 +19,9 @@ function corsHeaders(origin: string | null): Record<string, string> {
   const allowedOrigin = origin && ALLOWED_ORIGINS.includes(origin) ? origin : "";
   return {
     "Access-Control-Allow-Origin": allowedOrigin,
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Methods": "POST, GET, HEAD, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, If-None-Match",
+    "Access-Control-Expose-Headers": "ETag",
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Max-Age": "86400",
   };
@@ -34,6 +35,8 @@ function withCors(response: Response, origin: string | null): Response {
   for (const [key, value] of Object.entries(headers)) {
     if (value) response.headers.set(key, value);
   }
+  // The headers above depend on Origin, so a cached response is for one origin.
+  response.headers.append("Vary", "Origin");
   return response;
 }
 
@@ -65,9 +68,19 @@ export async function startServer() {
         });
       }
 
-      // Route: POST /call
-      if (path === "/call" && request.method === "POST") {
-        const result = await dispatch(request, db);
+      // Route: GET /ops/{path}/{version}/{arg}... (read-only operations)
+      const answered = await dispatchGet(request, db);
+      if (answered) {
+        if (answered.ctx?.analyticsId && answered.ctx.tokenType) {
+          incrementApiCalls(answered.ctx.analyticsId, answered.ctx.tokenType);
+        }
+        return withCors(answered.response, origin);
+      }
+
+      // Route: POST /call and POST /ops/{path}/{version}
+      const pathOp = operationAt(path);
+      if ((path === "/call" || pathOp) && request.method === "POST") {
+        const result = await dispatch(request, db, pathOp);
         const headers: Record<string, string> = { "Content-Type": "application/json" };
         // Add Location header for 303 redirects
         if (result.status === 303 && result.body.location?.uri) {
@@ -111,28 +124,15 @@ export async function startServer() {
       }
 
       // Route: GET /ops/:requestId/chunks (chunked retrieval)
-      if (path.includes("/chunks") && request.method === "GET") {
-        const requestId = path.split("/ops/")[1]?.split("/chunks")[0];
-        if (!requestId) {
-          return withCors(new Response(
-            JSON.stringify({ error: "Invalid request" }),
-            { status: 400, headers: { "Content-Type": "application/json" } }
-          ), origin);
-        }
-        const cursor = url.searchParams.get("cursor");
-        return withCors(await handleChunks(requestId, cursor), origin);
+      const chunksOf = path.match(/^\/ops\/([^/]+)\/chunks$/)?.[1];
+      if (chunksOf && request.method === "GET") {
+        return withCors(await handleChunks(chunksOf, url.searchParams.get("cursor")), origin);
       }
 
       // Route: GET /ops/:requestId (polling for async operation status)
-      if (path.startsWith("/ops/") && request.method === "GET") {
-        const requestId = path.split("/ops/")[1];
-        if (!requestId) {
-          return withCors(new Response(
-            JSON.stringify({ error: "Invalid request" }),
-            { status: 400, headers: { "Content-Type": "application/json" } }
-          ), origin);
-        }
-        return withCors(await handlePolling(requestId), origin);
+      const polled = path.match(/^\/ops\/([^/]+)$/)?.[1];
+      if (polled && request.method === "GET") {
+        return withCors(await handlePolling(polled), origin);
       }
 
       // Route: POST /admin/pageview (fire-and-forget analytics from app server)
