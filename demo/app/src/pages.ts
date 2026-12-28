@@ -1,3 +1,4 @@
+import { APP_CSS, APP_JS } from "./assets.ts";
 import type { Session } from "./session.ts";
 
 const AGENTS_URL = process.env.AGENTS_URL || "http://localhost:8888";
@@ -27,7 +28,7 @@ function layout(page: string, title: string, content: string, session: Session):
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="ai-instructions" content="${AGENTS_URL}">
   <title>${title} - OpenCALL Demo Library</title>
-  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="${APP_CSS}">
 </head>
 <body data-page="${page}" data-agents-url="${AGENTS_URL}">
   <button class="sidebar-toggle" id="sidebar-toggle">&#9776;</button>
@@ -84,7 +85,7 @@ function layout(page: string, title: string, content: string, session: Session):
       </div>
     </div>
   </div>
-  <script src="/app.js"></script>
+  <script src="${APP_JS}"></script>
 </body>
 </html>`;
 }

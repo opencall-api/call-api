@@ -1,3 +1,4 @@
+import { APP_CSS, APP_JS } from "./assets.ts";
 import { createSession, resolveSession as verifySession, type Session } from "./session.ts";
 import { proxyAuth } from "./proxy.ts";
 
@@ -74,7 +75,7 @@ export function handleAuthPage(req: Request): Response {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="ai-instructions" content="${AGENTS_URL}">
   <title>Sign In - OpenCALL Demo Library</title>
-  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="${APP_CSS}">
 </head>
 <body>
   <main class="auth-layout">
@@ -154,7 +155,7 @@ export function handleAuthPage(req: Request): Response {
       <p><a href="${AGENTS_URL}" target="_blank" rel="noopener">API documentation</a></p>
     </div>
   </main>
-  <script src="/app.js"></script>
+  <script src="${APP_JS}"></script>
   <script>
     document.querySelector('.auth-form').addEventListener('submit', async function(e) {
       e.preventDefault();

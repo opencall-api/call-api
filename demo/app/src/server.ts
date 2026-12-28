@@ -1,3 +1,4 @@
+import { APP_CSS } from "./assets.ts";
 import { resolveSession, handleAuthPage, handleAuthSubmit, handleLogout } from "./auth.ts";
 import { renderDashboard, renderCatalog, renderItem, renderAccount, renderReports } from "./pages.ts";
 import { join, dirname } from "node:path";
@@ -246,7 +247,7 @@ Allow: /
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>404 - Not Found</title>
-  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="${APP_CSS}">
 </head>
 <body class="auth-page">
   <main class="auth-container">

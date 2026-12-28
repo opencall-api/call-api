@@ -5,7 +5,7 @@ import { clearEnvelopeViewer } from '../envelope';
 
 let reportState = {
   requestId: null as string | null,
-  pollTimer: null as ReturnType<typeof setInterval> | null,
+  pollTimer: null as ReturnType<typeof setTimeout> | null,
   generating: false,
 };
 
@@ -65,7 +65,7 @@ async function generateReport() {
 
   // Clear previous state
   if (reportState.pollTimer) {
-    clearInterval(reportState.pollTimer);
+    clearTimeout(reportState.pollTimer);
     reportState.pollTimer = null;
   }
   reportState.requestId = null;
@@ -139,10 +139,7 @@ async function generateReport() {
 
     // Start polling
     if (reportState.requestId) {
-      const retryMs = result.data?.retryAfterMs || 1000;
-      reportState.pollTimer = setInterval(function () {
-        pollReportStatus();
-      }, retryMs);
+      schedulePoll(result.data?.retryAfterMs);
     }
   } else {
     // Synchronous completion (unlikely for reports, but handle it)
@@ -162,11 +159,22 @@ async function generateReport() {
   }
 }
 
+// Waits from the last response, so a slow request can't bring two polls
+// closer together than the server allows.
+function schedulePoll(retryAfterMs?: number) {
+  reportState.pollTimer = setTimeout(pollReportStatus, retryAfterMs || 1000);
+}
+
 async function pollReportStatus() {
   if (!reportState.requestId) return;
 
   const result = await pollOperation(reportState.requestId);
   const state = result.data?.state;
+
+  if (result.status === 429 || state === 'accepted' || state === 'pending') {
+    schedulePoll(result.data?.retryAfterMs);
+    return;
+  }
 
   const progressEl = document.getElementById('report-progress');
   const resultEl = document.getElementById('report-result');
@@ -175,7 +183,7 @@ async function pollReportStatus() {
   if (state === 'complete') {
     // Stop polling
     if (reportState.pollTimer) {
-      clearInterval(reportState.pollTimer);
+      clearTimeout(reportState.pollTimer);
       reportState.pollTimer = null;
     }
     reportState.generating = false;
@@ -222,7 +230,7 @@ async function pollReportStatus() {
   } else if (state === 'error') {
     // Stop polling
     if (reportState.pollTimer) {
-      clearInterval(reportState.pollTimer);
+      clearTimeout(reportState.pollTimer);
       reportState.pollTimer = null;
     }
     reportState.generating = false;
@@ -245,22 +253,7 @@ async function pollReportStatus() {
       '</div>';
     }
 
-  } else if (state === 'pending') {
-    // Still in progress, update display
-    if (progressEl) {
-      progressEl.innerHTML = '<div class="report-progress">' +
-        '<div class="progress-step completed">' +
-          '<span class="step-icon">&#10003;</span>' +
-          '<span class="step-label">Accepted</span>' +
-        '</div>' +
-        '<div class="progress-step active">' +
-          '<span class="step-icon">&#8987;</span>' +
-          '<span class="step-label">Generating report...</span>' +
-        '</div>' +
-      '</div>';
-    }
   }
-  // else: still accepted, keep polling
 }
 
 async function viewChunks(requestId: string) {
