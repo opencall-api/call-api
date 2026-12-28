@@ -329,7 +329,7 @@ def todos_export(args: dict, request_id: str) -> dict:
         args = {}
     fmt = _validate_enum(args, "format", ["csv", "json"], default="csv")
 
-    instance = create_instance(request_id, "v1:todos.export")
+    instance = create_instance(request_id, "todos.export:v1")
 
     def _do_work():
         transition_to(request_id, "pending")
@@ -365,7 +365,7 @@ def reports_generate(args: dict, request_id: str) -> dict:
         args = {}
     report_type = _validate_enum(args, "type", ["summary", "detailed"], default="summary")
 
-    instance = create_instance(request_id, "v1:reports.generate")
+    instance = create_instance(request_id, "reports.generate:v1")
 
     def _do_work():
         transition_to(request_id, "pending")
@@ -501,77 +501,77 @@ def todos_attach(args: dict, media_file: Optional[dict] = None) -> dict:
 # ---------------------------------------------------------------------------
 
 OPERATIONS: dict[str, dict[str, Any]] = {
-    "v1:todos.create": {
+    "todos.create:v1": {
         "handler": todos_create,
         "side_effecting": True,
         "auth_scopes": ["todos:write"],
         "execution_model": "sync",
     },
-    "v1:todos.get": {
+    "todos.get:v1": {
         "handler": todos_get,
         "side_effecting": False,
         "auth_scopes": ["todos:read"],
         "execution_model": "sync",
     },
-    "v1:todos.list": {
+    "todos.list:v1": {
         "handler": todos_list,
         "side_effecting": False,
         "auth_scopes": ["todos:read"],
         "execution_model": "sync",
     },
-    "v1:todos.update": {
+    "todos.update:v1": {
         "handler": todos_update,
         "side_effecting": True,
         "auth_scopes": ["todos:write"],
         "execution_model": "sync",
     },
-    "v1:todos.delete": {
+    "todos.delete:v1": {
         "handler": todos_delete,
         "side_effecting": True,
         "auth_scopes": ["todos:write"],
         "execution_model": "sync",
     },
-    "v1:todos.complete": {
+    "todos.complete:v1": {
         "handler": todos_complete,
         "side_effecting": True,
         "auth_scopes": ["todos:write"],
         "execution_model": "sync",
     },
-    "v1:todos.export": {
+    "todos.export:v1": {
         "async_handler": todos_export,
         "side_effecting": False,
         "auth_scopes": ["todos:read"],
         "execution_model": "async",
     },
-    "v1:reports.generate": {
+    "reports.generate:v1": {
         "async_handler": reports_generate,
         "side_effecting": False,
         "auth_scopes": ["reports:read"],
         "execution_model": "async",
     },
-    "v1:todos.search": {
+    "todos.search:v1": {
         "handler": todos_search,
         "side_effecting": False,
         "auth_scopes": ["todos:read"],
         "execution_model": "sync",
         "deprecated": True,
         "sunset": "2025-01-01",
-        "replacement": "v1:todos.list",
+        "replacement": "todos.list:v1",
     },
-    "v1:debug.simulateError": {
+    "debug.simulateError:v1": {
         "handler": debug_simulate_error,
         "side_effecting": False,
         "auth_scopes": [],
         "execution_model": "sync",
     },
-    "v1:todos.attach": {
+    "todos.attach:v1": {
         "handler": todos_attach,
         "side_effecting": True,
         "auth_scopes": ["todos:write"],
         "execution_model": "sync",
         "accepts_media": True,
     },
-    "v1:todos.watch": {
+    "todos.watch:v1": {
         "stream_handler": todos_watch,
         "side_effecting": False,
         "auth_scopes": ["todos:read"],

@@ -67,9 +67,10 @@ func buildRegistry() map[string]interface{} {
 
 	return map[string]interface{}{
 		"callVersion": "2026-02-10",
+		"endpoints":   []interface{}{"rpc", "path"},
 		"operations": []interface{}{
 			map[string]interface{}{
-				"op":          "v1:todos.create",
+				"op":          "todos.create:v1",
 				"description": "Create a new todo item",
 				"argsSchema": map[string]interface{}{
 					"type": "object",
@@ -89,7 +90,7 @@ func buildRegistry() map[string]interface{} {
 				"authScopes":         []interface{}{"todos:write"},
 			},
 			map[string]interface{}{
-				"op":          "v1:todos.get",
+				"op":          "todos.get:v1",
 				"description": "Get a todo item by ID",
 				"argsSchema": map[string]interface{}{
 					"type": "object",
@@ -104,9 +105,11 @@ func buildRegistry() map[string]interface{} {
 				"idempotencyRequired": false,
 				"executionModel":     "sync",
 				"authScopes":         []interface{}{"todos:read"},
+				"cache":              map[string]interface{}{"enabled": true, "ttl": 60, "scope": "private"},
+				"get":                map[string]interface{}{"path": []interface{}{"id"}},
 			},
 			map[string]interface{}{
-				"op":          "v1:todos.list",
+				"op":          "todos.list:v1",
 				"description": "List todo items with optional filters and pagination",
 				"argsSchema": map[string]interface{}{
 					"type": "object",
@@ -130,7 +133,7 @@ func buildRegistry() map[string]interface{} {
 				"authScopes":         []interface{}{"todos:read"},
 			},
 			map[string]interface{}{
-				"op":          "v1:todos.update",
+				"op":          "todos.update:v1",
 				"description": "Update a todo item",
 				"argsSchema": map[string]interface{}{
 					"type": "object",
@@ -152,7 +155,7 @@ func buildRegistry() map[string]interface{} {
 				"authScopes":         []interface{}{"todos:write"},
 			},
 			map[string]interface{}{
-				"op":          "v1:todos.delete",
+				"op":          "todos.delete:v1",
 				"description": "Delete a todo item",
 				"argsSchema": map[string]interface{}{
 					"type": "object",
@@ -176,7 +179,7 @@ func buildRegistry() map[string]interface{} {
 				"authScopes":         []interface{}{"todos:write"},
 			},
 			map[string]interface{}{
-				"op":          "v1:todos.complete",
+				"op":          "todos.complete:v1",
 				"description": "Mark a todo item as complete",
 				"argsSchema": map[string]interface{}{
 					"type": "object",
@@ -193,7 +196,7 @@ func buildRegistry() map[string]interface{} {
 				"authScopes":         []interface{}{"todos:write"},
 			},
 			map[string]interface{}{
-				"op":          "v1:todos.export",
+				"op":          "todos.export:v1",
 				"description": "Export all todos in CSV or JSON format",
 				"argsSchema": map[string]interface{}{
 					"type": "object",
@@ -222,7 +225,7 @@ func buildRegistry() map[string]interface{} {
 				"authScopes":         []interface{}{"todos:read"},
 			},
 			map[string]interface{}{
-				"op":          "v1:reports.generate",
+				"op":          "reports.generate:v1",
 				"description": "Generate a summary report of todos",
 				"argsSchema": map[string]interface{}{
 					"type": "object",
@@ -253,8 +256,8 @@ func buildRegistry() map[string]interface{} {
 				"authScopes":         []interface{}{"reports:read"},
 			},
 			map[string]interface{}{
-				"op":          "v1:todos.search",
-				"description": "Search todos by query (deprecated, use v1:todos.list with label filter)",
+				"op":          "todos.search:v1",
+				"description": "Search todos by query (deprecated, use todos.list:v1 with label filter)",
 				"argsSchema": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
@@ -276,10 +279,10 @@ func buildRegistry() map[string]interface{} {
 				"authScopes":         []interface{}{"todos:read"},
 				"deprecated":         true,
 				"sunset":             "2025-01-01",
-				"replacement":        "v1:todos.list",
+				"replacement":        "todos.list:v1",
 			},
 			map[string]interface{}{
-				"op":          "v1:debug.simulateError",
+				"op":          "debug.simulateError:v1",
 				"description": "Simulate a server error for testing (test-only)",
 				"argsSchema": map[string]interface{}{
 					"type": "object",
@@ -305,7 +308,7 @@ func buildRegistry() map[string]interface{} {
 				"authScopes":         []interface{}{},
 			},
 			map[string]interface{}{
-				"op":          "v1:todos.watch",
+				"op":          "todos.watch:v1",
 				"description": "Watch for changes to todo items via WebSocket stream",
 				"argsSchema": map[string]interface{}{
 					"type": "object",
@@ -329,7 +332,7 @@ func buildRegistry() map[string]interface{} {
 				"ttlSeconds":          3600,
 			},
 			map[string]interface{}{
-				"op":          "v1:todos.attach",
+				"op":          "todos.attach:v1",
 				"description": "Attach a file to a todo item",
 				"argsSchema": map[string]interface{}{
 					"type": "object",

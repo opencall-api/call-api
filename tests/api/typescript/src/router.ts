@@ -164,7 +164,7 @@ export function handleCall(
           ...domainError(
             requestId,
             "VALIDATION_ERROR",
-            err.errors.map((e) => `${e.path.join(".")}: ${e.message}`).join("; "),
+            err.issues.map((e) => `${e.path.join(".")}: ${e.message}`).join("; "),
           ),
           ...(sessionId !== undefined && { sessionId }),
         },

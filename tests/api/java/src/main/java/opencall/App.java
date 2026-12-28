@@ -3,8 +3,10 @@ package opencall;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
+import io.javalin.http.Handler;
 import io.javalin.json.JavalinJackson;
 import io.javalin.websocket.WsContext;
+import org.eclipse.jetty.http.UriCompliance;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -59,7 +61,12 @@ public class App {
 
         Javalin app = Javalin.create(config -> {
             config.jsonMapper(new JavalinJackson(mapper, false));
+            // Accept an encoded "/" in an address. PathEndpoint splits before it decodes.
+            config.jetty.modifyHttpConfiguration(http -> http.setUriCompliance(UriCompliance.UNSAFE));
         });
+
+        // GET /ops/{path}/{version}/{arg}... -- read-only operations
+        app.before(new PathEndpoint(registry)::before);
 
         // GET /.well-known/ops -- registry
         app.get("/.well-known/ops", ctx -> {
@@ -89,8 +96,13 @@ public class App {
                 .json(body);
         });
 
-        // POST /call -- operation invocation
-        app.post("/call", ctx -> {
+        // POST /call and POST /ops/{path}/{version} -- operation invocation
+        Handler invoke = ctx -> {
+            String pathOp = ctx.attribute(PathEndpoint.OP);
+            if (pathOp == null && !ctx.path().equals("/call")) {
+                sendError(ctx, 404, "NOT_FOUND", "Not found");
+                return;
+            }
             String contentType = ctx.contentType() != null ? ctx.contentType() : "";
             Map<String, Object> envelope;
             Operations.MediaFile mediaFile = null;
@@ -127,13 +139,24 @@ public class App {
                 }
             }
 
+            if (pathOp != null) {
+                if (envelope == null) envelope = new LinkedHashMap<>();
+                if (envelope.containsKey("op") && !pathOp.equals(envelope.get("op"))) {
+                    sendError(ctx, 400, "INVALID_REQUEST", "'op' does not match the address");
+                    return;
+                }
+                envelope.put("op", pathOp);
+            }
+
             String authHeader = ctx.header("Authorization");
             Map<String, Object> response = Router.handleCall(envelope, authHeader, mediaFile);
 
             int status = (int) response.get("status");
             Object body = response.get("body");
             ctx.status(status).json(body);
-        });
+        };
+        app.post("/call", invoke);
+        app.post("/ops/<address>", invoke);
 
         // GET /media/{id}/data -- actual binary data (defined before /media/{id} for routing)
         app.get("/media/{id}/data", ctx -> {

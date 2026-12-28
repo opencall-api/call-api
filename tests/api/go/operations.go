@@ -500,7 +500,7 @@ func todosExport(args map[string]interface{}, requestID string) map[string]inter
 	args = ensureArgs(args)
 	format := validateEnum(args, "format", []string{"csv", "json"}, false, "csv")
 
-	instance := createInstance(requestID, "v1:todos.export")
+	instance := createInstance(requestID, "todos.export:v1")
 
 	time.AfterFunc(50*time.Millisecond, func() {
 		transitionTo(requestID, "pending", nil)
@@ -551,7 +551,7 @@ func reportsGenerate(args map[string]interface{}, requestID string) map[string]i
 	args = ensureArgs(args)
 	reportType := validateEnum(args, "type", []string{"summary", "detailed"}, false, "summary")
 
-	instance := createInstance(requestID, "v1:reports.generate")
+	instance := createInstance(requestID, "reports.generate:v1")
 
 	time.AfterFunc(50*time.Millisecond, func() {
 		transitionTo(requestID, "pending", nil)
@@ -760,77 +760,77 @@ type operationEntry struct {
 }
 
 var operations = map[string]*operationEntry{
-	"v1:todos.create": {
+	"todos.create:v1": {
 		handler:        todosCreate,
 		sideEffecting:  true,
 		authScopes:     []string{"todos:write"},
 		executionModel: "sync",
 	},
-	"v1:todos.get": {
+	"todos.get:v1": {
 		handler:        todosGet,
 		sideEffecting:  false,
 		authScopes:     []string{"todos:read"},
 		executionModel: "sync",
 	},
-	"v1:todos.list": {
+	"todos.list:v1": {
 		handler:        todosList,
 		sideEffecting:  false,
 		authScopes:     []string{"todos:read"},
 		executionModel: "sync",
 	},
-	"v1:todos.update": {
+	"todos.update:v1": {
 		handler:        todosUpdate,
 		sideEffecting:  true,
 		authScopes:     []string{"todos:write"},
 		executionModel: "sync",
 	},
-	"v1:todos.delete": {
+	"todos.delete:v1": {
 		handler:        todosDelete,
 		sideEffecting:  true,
 		authScopes:     []string{"todos:write"},
 		executionModel: "sync",
 	},
-	"v1:todos.complete": {
+	"todos.complete:v1": {
 		handler:        todosComplete,
 		sideEffecting:  true,
 		authScopes:     []string{"todos:write"},
 		executionModel: "sync",
 	},
-	"v1:todos.export": {
+	"todos.export:v1": {
 		asyncHandler:   todosExport,
 		sideEffecting:  false,
 		authScopes:     []string{"todos:read"},
 		executionModel: "async",
 	},
-	"v1:reports.generate": {
+	"reports.generate:v1": {
 		asyncHandler:   reportsGenerate,
 		sideEffecting:  false,
 		authScopes:     []string{"reports:read"},
 		executionModel: "async",
 	},
-	"v1:todos.search": {
+	"todos.search:v1": {
 		handler:        todosSearch,
 		sideEffecting:  false,
 		authScopes:     []string{"todos:read"},
 		executionModel: "sync",
 		deprecated:     true,
 		sunset:         "2025-01-01",
-		replacement:    "v1:todos.list",
+		replacement:    "todos.list:v1",
 	},
-	"v1:debug.simulateError": {
+	"debug.simulateError:v1": {
 		handler:        debugSimulateError,
 		sideEffecting:  false,
 		authScopes:     []string{},
 		executionModel: "sync",
 	},
-	"v1:todos.attach": {
+	"todos.attach:v1": {
 		mediaHandler:   todosAttach,
 		sideEffecting:  true,
 		authScopes:     []string{"todos:write"},
 		executionModel: "sync",
 		acceptsMedia:   true,
 	},
-	"v1:todos.watch": {
+	"todos.watch:v1": {
 		streamHandler:  todosWatch,
 		sideEffecting:  false,
 		authScopes:     []string{"todos:read"},

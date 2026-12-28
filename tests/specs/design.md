@@ -144,6 +144,7 @@ Exports Zod schemas:
 | `crud.test.ts` | REQ-CRUD | ~15 |
 | `errors.test.ts` | REQ-ERR | ~7 |
 | `idempotency.test.ts` | REQ-IDEM | ~4 |
+| `path-endpoint.test.ts` | REQ-PATH, REQ-GET | ~28 |
 
 ### In-Process vs Docker Testing
 

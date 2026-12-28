@@ -38,6 +38,7 @@ func main() {
 
 	// Build registry
 	registry := buildRegistry()
+	entries := entriesByOp(registry)
 	registryJSON, _ := json.Marshal(registry)
 	registryEtag := fmt.Sprintf("\"%x\"", sha256.Sum256(registryJSON))
 
@@ -88,8 +89,19 @@ func main() {
 		})
 	})
 
-	// POST /call -- operation invocation
-	r.POST("/call", func(c *gin.Context) {
+	// POST /call and POST /ops/{path}/{version} -- operation invocation
+	invoke := func(c *gin.Context) {
+		var pathOp string
+		if addr := parseAddress(c.Request.URL.EscapedPath()); addr != nil {
+			if refusePostArguments(c.Writer, entries[addr.op], addr.rawArgs) {
+				return
+			}
+			pathOp = addr.op
+		} else if c.Request.URL.Path != "/call" {
+			refuse(c.Writer, "POST", 404, "NOT_FOUND", "Not found", "")
+			return
+		}
+
 		contentType := c.GetHeader("Content-Type")
 
 		var envelope map[string]interface{}
@@ -175,13 +187,26 @@ func main() {
 			}
 		}
 
+		if c.Request.URL.Path != "/call" {
+			if envelope == nil {
+				envelope = map[string]interface{}{}
+			}
+			if op, given := envelope["op"]; given && op != pathOp {
+				refuse(c.Writer, "POST", 400, "INVALID_REQUEST", "'op' does not match the address", "")
+				return
+			}
+			envelope["op"] = pathOp
+		}
+
 		authHeader := c.GetHeader("Authorization")
 		response := handleCall(envelope, authHeader, mf)
 
 		status := response["status"].(int)
 		body := response["body"].(map[string]interface{})
 		c.JSON(status, body)
-	})
+	}
+	r.POST("/call", invoke)
+	r.POST("/ops/*address", invoke)
 
 	// GET /ops/:requestId -- poll async operation state
 	r.GET("/ops/:requestId", func(c *gin.Context) {
@@ -391,7 +416,7 @@ func main() {
 	}
 
 	log.Printf("OpenCALL Todo API (Go) listening on http://localhost:%s", port)
-	if err := r.Run(":" + port); err != nil {
+	if err := http.ListenAndServe(":"+port, withGetOperations(entries, r)); err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}
 }

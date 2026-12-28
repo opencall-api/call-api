@@ -7,9 +7,8 @@
     "dev": "bun run --watch src/index.ts"
   },
   "dependencies": {
-    "@opencall/server": "^0.2.1",
-    "@opencall/types": "^0.1.2",
-    "zod": "^4.4.3",
-    "zod-to-json-schema": "^3.25.2"
+    "@opencall/server": "^0.6.0",
+    "@opencall/types": "^0.4.0",
+    "zod": "^4.4.3"
   }
 }

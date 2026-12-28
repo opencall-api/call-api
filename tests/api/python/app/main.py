@@ -25,6 +25,7 @@ from .operations import (
 from .auth import register_token, reset_token_store
 from .state import get_instance, reset_instances
 from .media import get_media, reset_media
+from .path_endpoint import handle_get, parse_address, refuse, refuse_post_arguments
 
 
 app = FastAPI()
@@ -96,6 +97,27 @@ async def startup() -> None:
 # Routes
 # ---------------------------------------------------------------------------
 
+@app.middleware("http")
+async def path_addresses(request: Request, call_next) -> Response:
+    """Runs before routing, which would decode the path."""
+    address = parse_address(request.scope["raw_path"].decode("latin-1"))
+    if address is None or request.method not in ("GET", "HEAD", "POST"):
+        return await call_next(request)
+
+    op, raw_args = address
+    entry = next((e for e in _registry["operations"] if e["op"] == op), None)
+    if request.method == "POST":
+        request.state.op = op
+        return refuse_post_arguments(entry, raw_args) or await call_next(request)
+    return handle_get(
+        entry,
+        raw_args,
+        has_query=bool(request.scope["query_string"]),
+        auth_header=request.headers.get("authorization"),
+        if_none_match=request.headers.get("if-none-match"),
+    )
+
+
 @app.get("/.well-known/ops")
 async def well_known_ops(request: Request) -> Response:
     if_none_match = request.headers.get("if-none-match")
@@ -129,6 +151,7 @@ async def get_call_not_allowed() -> JSONResponse:
 
 
 @app.post("/call")
+@app.post("/ops/{address:path}")
 async def call_endpoint(request: Request) -> JSONResponse:
     content_type = request.headers.get("content-type", "")
     envelope = None
@@ -205,6 +228,15 @@ async def call_endpoint(request: Request) -> JSONResponse:
                     },
                 },
             )
+
+    if not isinstance(envelope, dict):
+        return refuse(400, "INVALID_REQUEST", "The envelope must be a JSON object")
+    if request.url.path != "/call":
+        op = getattr(request.state, "op", None)
+        if op is None:
+            return refuse(404, "NOT_FOUND", "Not found")
+        if envelope.setdefault("op", op) != op:
+            return refuse(400, "INVALID_REQUEST", "'op' does not match the address")
 
     auth_header = request.headers.get("authorization")
     result = handle_call(envelope, auth_header, media_file)
