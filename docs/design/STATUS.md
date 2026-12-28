@@ -31,7 +31,7 @@
 
 ## Open questions
 
-1. **`callVersion`** (decide at release). It is still `2026-02-10`. This change is a spec revision, so it needs a new date, together with the packages and tests that hard-code the old one.
+None. `callVersion` moved from `2026-02-10` to `2026-12-28` with this change.
 
 ## Gates
 
@@ -56,5 +56,7 @@ A real CDN has not been tried.
 ## Remaining work
 
 - [ ] Try it behind a real CDN
-- [ ] `GET` in the reference servers, with shared tests
-- [ ] `callVersion` and package versions, at release
+- [x] `GET` in the reference servers, with shared tests
+- [x] `GET` and path addresses in the demo
+- [x] `callVersion` and package versions: `@opencall/types` 0.4.0, `@opencall/server` 0.6.0, `@opencall/client` 0.3.0
+- [ ] The default `callVersion` in `@opencall/server` is still `2026-02-10`. The demo sets its own until the next `ts-tools` release

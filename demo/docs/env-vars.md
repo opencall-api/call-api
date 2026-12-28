@@ -15,7 +15,7 @@ Bun automatically loads `.env` files, so no dotenv package is needed.
 | `GCS_BUCKET`     | No\*     | --             | Google Cloud Storage bucket name for cover images                                                      |
 | `GCS_PROJECT_ID` | No\*     | --             | GCP project ID (used for GCS and Cloud Run)                                                            |
 | `ADMIN_SECRET`   | **Yes**  | --             | Shared secret for the `POST /admin/reset` endpoint. Must match the value configured in Cloud Scheduler |
-| `CALL_VERSION`   | No       | `2026-02-10`   | OpenCALL API version string returned in responses                                                      |
+| `CALL_VERSION`   | No       | `2026-12-28`   | OpenCALL API version string returned in responses                                                      |
 
 > \* **GCS in demo mode:** `GCS_BUCKET` and `GCS_PROJECT_ID` are only required for production deployments. In local development and Docker Compose, GCS is mocked -- cover images fall back to public placeholder URLs so no GCP credentials are needed.
 
@@ -55,7 +55,7 @@ These variables are consumed by the deploy scripts in `demo/scripts/`.
 GCS_BUCKET=opencall-demo-covers
 GCS_PROJECT_ID=my-gcp-project
 ADMIN_SECRET=change-me-to-a-real-secret
-CALL_VERSION=2026-02-10
+CALL_VERSION=2026-12-28
 
 # App
 API_URL=http://localhost:3000

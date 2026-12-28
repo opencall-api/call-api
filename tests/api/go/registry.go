@@ -66,7 +66,7 @@ func buildRegistry() map[string]interface{} {
 	}
 
 	return map[string]interface{}{
-		"callVersion": "2026-02-10",
+		"callVersion": "2026-12-28",
 		"endpoints":   []interface{}{"rpc", "path"},
 		"operations": []interface{}{
 			map[string]interface{}{

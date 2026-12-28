@@ -80,7 +80,7 @@ _WATCH_TODOS_FRAME_SCHEMA = {
 
 def build_registry() -> dict:
     return {
-        "callVersion": "2026-02-10",
+        "callVersion": "2026-12-28",
         "endpoints": ["rpc", "path"],
         "operations": [
             {

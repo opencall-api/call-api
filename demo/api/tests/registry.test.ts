@@ -19,9 +19,9 @@ describe("GET /.well-known/ops", () => {
     expect(res.headers.get("Content-Type")).toBe("application/json");
   });
 
-  test("response body includes callVersion as '2026-02-10'", async () => {
+  test("response body includes callVersion as '2026-12-28'", async () => {
     const res = await getRegistry();
-    expect(res.body.callVersion).toBe("2026-02-10");
+    expect(res.body.callVersion).toBe("2026-12-28");
   });
 
   test("operations array contains at least 9 entries", async () => {

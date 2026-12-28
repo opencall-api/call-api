@@ -6,7 +6,7 @@ set -euo pipefail
 # Deploys all 4 services to GCP project "opencall-api":
 #   - opencall-api   → Cloud Run  (demo/api)
 #   - opencall-app   → Cloud Run  (demo/app)
-#   - opencall-web   → Firebase Hosting (demo/www)
+#   - opencall-web   → Firebase Hosting (site)
 #   - opencall-agent → Firebase Hosting (demo/agents)
 # ============================================================================
 
@@ -93,7 +93,8 @@ echo ""
 # 3. Build static sites (template replacement → dist/)
 # ---------------------------------------------------------------------------
 echo "--- Building static sites ---"
-APP_URL="${APP_URL}" API_URL="${API_URL}" bash "${REPO_ROOT}/www/build.sh"
+SITE_ROOT="$(cd "${REPO_ROOT}/../site" && pwd)"
+(cd "${SITE_ROOT}" && bun install --frozen-lockfile && APP_URL="${APP_URL}" API_URL="${API_URL}" bun run build)
 API_URL="${API_URL}" bash "${REPO_ROOT}/agents/build.sh"
 echo ""
 
