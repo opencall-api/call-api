@@ -10,9 +10,10 @@ import { DomainError } from "../call/errors.ts";
  * @op item.get:v1
  * @execution sync
  * @timeout 5000
- * @ttl 3600
  * @security items:read
- * @cache server
+ * @cache private
+ * @cacheTtl 0
+ * @get itemId
  */
 
 export const args = z.object({

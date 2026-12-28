@@ -7,6 +7,7 @@ The demo exists to show how a single `POST /call` endpoint serves both human-dri
 ## What it demonstrates
 
 - **Operation dispatch** — every action (`catalog.list:v1`, `item.reserve:v1`, `patron.get:v1`, etc.) goes through one `POST /call` endpoint with a JSON envelope.
+- **Cacheable reads** — `item.get:v1` can also be called with `GET /ops/item/get/v1/{itemId}`. The browser keeps the result, and gets a `304` when it has not changed.
 - **Async lifecycle** — report generation returns `202 Accepted`, the client polls `GET /ops/:id` until completion, then retrieves output via chunked `GET /ops/:id/chunks`.
 - **Scoped auth** — tokens carry fine-grained scopes (`catalog:read`, `item:reserve`, `item:return`, `report:generate`). The auth page lets you selectively disable scopes to see how the API rejects under-scoped requests.
 - **Agent discovery** — `GET /.well-known/ops` returns a machine-readable operation registry. AI agents read this to understand available operations without documentation.
