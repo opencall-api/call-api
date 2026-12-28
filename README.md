@@ -29,10 +29,16 @@ POST /call
 
 That's it. A human developer can read it. An agent can call it. The operation name carries the intent. The registry describes what's available. No verb mapping, no resource nesting, no translation.
 
-When the server advertises the path binding, the same envelope can also be invoked at a path-addressed endpoint — every operation gets a stable URL so per-route policy, observability, and (for non-mutating ops) edge caching can operate on operations as first-class resources:
+When the server advertises the path binding, the same envelope can also be invoked at a path-addressed endpoint — every operation gets a stable URL so per-route policy, observability, and edge caching can operate on operations as first-class resources:
 
 ```
-POST /ops/v1/orders/getItem
+POST /ops/orders/getItem/v1
+```
+
+An operation that only reads can also allow `GET`, with its arguments in the address, so that browsers and CDNs can cache it:
+
+```
+GET /ops/catalog/getItem/v1/456
 ```
 
 ## What OpenCALL Supports
@@ -47,7 +53,7 @@ POST /ops/v1/orders/getItem
 - **Code-generated registry** — the operation registry at `/.well-known/ops` is designed to be generated from source code annotations (JSDoc, decorators, doc comments), not hand-maintained. Multi-team ownership via namespaces
 - **Versioned operations** — version-suffixed names (`orders.getItem:v1`), additive-first evolution rules, and a deprecation lifecycle with contractual sunset dates
 - **Transport-aware auth** — HTTP uses headers, MQTT/Kafka use envelope auth, QUIC uses built-in TLS. One auth model, transport-specific enforcement
-- **Caching, three ways** — server-side per-operation caches, path-addressed endpoints with deterministic ETags for edge/CDN caching of non-mutating operations, or `location` indirection for static result assets
+- **Caching, three ways** — server-side per-operation caches, path-addressed endpoints with `GET` and ETags for browser and CDN caching of read-only operations, or `location` indirection for static result assets
 - **Observability built in** — responses carry an op name and timing; the registry declares span names, traced attributes, and sensitive fields that handlers must redact before emitting telemetry
 - **Errors served separately** — `/.well-known/errors` lists protocol-level and per-operation error codes so the operations registry stays small enough to load into agent context cheaply
 

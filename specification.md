@@ -77,13 +77,15 @@ The version suffix is part of the `op` name — it flows through the envelope, r
 
 All operations start at `v1`. When a breaking change is needed, a new version is introduced (e.g. `orders.getItem:v2`) while the old version remains available until its sunset date. See [Schema Evolution](#schema-evolution) for what constitutes a breaking change.
 
+On a service that supports the [path-based endpoint](#path-based-operation-endpoint), no segment of an operation name before the version suffix may have the form of a version (`v` followed by a positive integer). Otherwise `/ops/a/v1/v1` could mean `a.v1:v1`, or `a:v1` with the argument `v1`.
+
 If a namespace is not needed for a simple API, the operation name can be just `getItem:v1`. The version suffix is still required.
 
 ---
 
 ## Path-Based Operation Endpoint
 
-Servers MAY expose non-mutating operations at a path-addressed endpoint in addition to `POST /call`. The path-based form maps the operation name into a URL so that infrastructure caches, edge proxies, per-route policy, and standard HTTP observability tooling can operate on operations as first-class resources.
+Servers MAY expose their operations at a path-addressed endpoint in addition to `POST /call`. The path-based form maps the operation name into a URL so that infrastructure caches, edge proxies, per-route policy, and standard HTTP observability tooling can operate on operations as first-class resources.
 
 ### Endpoint
 
@@ -101,7 +103,7 @@ POST /ops/{path}/{version}
 
 The mapping is built by splitting the operation name on `:` to get the path part and the version, splitting the path part on `.` and joining the segments with `/`, then appending the version as the final path segment. Implementations MUST use standard URL construction tooling rather than ad-hoc string templating. The `:` and `.` separators are structural; they MUST NOT be percent-encoded into the URL path.
 
-The `/ops/{requestId}` and `/ops/{requestId}/chunks` endpoints use `GET`, so they do not collide with this `POST` path.
+The `/ops/{requestId}` and `/ops/{requestId}/chunks` endpoints use `GET`, so they do not collide with this `POST` path. They do not collide with [`GET` for read-only operations](#get-for-read-only-operations) either: `/ops/{requestId}` has one segment after `/ops/` where an operation has at least two, and `chunks` is never a version segment.
 
 ### Request Body
 
@@ -126,21 +128,39 @@ Path-based addressing is independent of execution model. Async and streaming ope
 
 ### Cache Key and ETag
 
-For operations with `cache.enabled: true` in the registry, the server MUST set an `ETag` header on path-based responses. The ETag is the SHA-256 of the deterministic concatenation of the operation name and the canonicalized args:
+The **cache key** identifies the request. The **ETag** identifies the result. They are different values, and one MUST NOT be used as the other.
+
+For a `POST`, the cache key is the SHA-256 of the operation name and the canonicalized args. Server-side caches use it to find a stored result:
 
 ```
-ETag = "\"sha256:" + hex(sha256(opName + canonicalize(args))) + "\""
+cacheKey = "sha256:" + hex(sha256(opName + canonicalize(args)))
 ```
 
-Where `opName` is the full operation name with version suffix (e.g. `user.auth.login:v1`) and `canonicalize(args)` produces a deterministic byte sequence using the rules below.
+For a `GET`, the cache key is the URL, as in any HTTP cache.
+
+Neither key identifies the caller. Before a server answers from its own cache, for either method, it MUST authenticate and authorize the caller as if it were running the operation. It MUST also add to the key:
+
+- for `cache.scope: "private"`, the caller's identity
+- for `cache.scope: "tenant"`, the tenant, and anything else about the caller that affects the result
+- the value of every header named in `cache.vary`
+
+For operations with `cache.enabled: true` in the registry, the server MUST set an `ETag` header on `200` responses to [`GET` and `HEAD`](#get-for-read-only-operations) with `state: "complete"` and an inline `result`. It MUST NOT set one on a response to `POST`: in HTTP an ETag describes what a `GET` of the same URL returns, and the URL of a `POST` does not include the arguments. The ETag is derived from the operation name and the canonicalized result:
+
+```
+ETag = "W/\"sha256:" + hex(sha256(opName + canonicalize(result))) + "\""
+```
+
+Where `opName` is the full operation name with version suffix (e.g. `user.auth.login:v1`) and `canonicalize(...)` produces a deterministic byte sequence using the rules below.
+
+`requestId`, `meta` and the other envelope fields are left out, because they differ between runs that produce the same result. For that reason the ETag is a weak validator (`W/`): two responses with the same ETag carry the same `result`, but not necessarily the same bytes. Clients MUST treat the ETag as opaque and MUST NOT try to compute it from the request.
 
 ### Canonicalization Rules
 
-The args are canonicalized to a UTF-8 byte sequence under these rules:
+A JSON value (the args, for a cache key; the result, for an ETag) is canonicalized to a UTF-8 byte sequence under the rules below. "Submitted" means as written in the JSON text being hashed: by the caller for args, by the server for a result.
 
 - Object keys are sorted lexicographically by Unicode code point
 - All insignificant whitespace is removed
-- String values use the same JSON escape sequences they were submitted with — implementations MUST NOT re-escape (e.g. `"A"` MUST NOT be normalized to `"A"`)
+- String values use the same JSON escape sequences they were submitted with — implementations MUST NOT re-escape (e.g. `"\u0041"` MUST NOT be normalized to `"A"`)
 - **Numbers preserve their submitted textual form.** A value submitted as `47` and a value submitted as `47.00` produce different cache keys. Implementations MUST NOT reformat numeric tokens before hashing
 - `null` is preserved — a missing key and a `null`-valued key produce different hashes
 - Arrays preserve their submitted order
@@ -149,15 +169,142 @@ This is a stricter form of [RFC 8785 JCS](https://www.rfc-editor.org/rfc/rfc8785
 
 ### Conditional Requests
 
-Clients MAY send `If-None-Match` with a previously-received ETag. When the server's current representation matches, it MUST respond with `304 Not Modified` and an empty body. Otherwise it returns `200` with the new representation and a new ETag.
+Conditional requests follow [RFC 9110, section 13](https://www.rfc-editor.org/rfc/rfc9110#section-13), and are for `GET` and `HEAD`.
+
+Clients MAY send `If-None-Match` with a previously-received ETag on a `GET` or `HEAD`. When it matches the ETag of the current result, the server MUST respond with `304 Not Modified` and an empty body. Otherwise it returns `200` with the new representation and a new ETag. A `304` MUST carry the `ETag`, `Cache-Control` and `Vary` headers that the `200` would have carried.
+
+The server has to know the current result to answer, either by running the operation or from its own cache. It MUST NOT answer `304` only because the args are the same.
+
+A server MUST NOT respond to a `POST` with `304`, and clients SHOULD NOT send `If-None-Match` with one. If a client does:
+
+- When the address does not also answer `GET`, there is no representation for the condition to apply to. The server ignores the header and runs the operation.
+- When the address also answers `GET` (an operation whose `get.path` is empty), HTTP requires the server to evaluate the condition. It does so after authentication and validation have succeeded. If it matches, the server MUST respond with `412 Precondition Failed` and the canonical error envelope, with the code `PRECONDITION_FAILED`.
+
+A caller that wants to revalidate a result uses `GET`. For an operation that does not allow `GET`, there is no revalidation: the caller invokes it again, and the server MAY answer from its own cache.
 
 ### Cache-Control
 
-Servers SHOULD set `Cache-Control` on path-based responses according to the operation's registry `cache` block. See [Operation Registry](#operation-registry-source-of-truth).
+Servers SHOULD set `Cache-Control` on path-based responses according to the operation's registry `cache` block. See [Operation Registry](#operation-registry-source-of-truth). For `GET` this is a requirement, with the rules in [Caching a GET Response](#caching-a-get-response).
 
 ### Response
 
 The response body and status codes match the synchronous behavior of `/call` — `200` with the canonical envelope on success, `4xx`/`5xx` with the canonical error envelope on failure. The path-based endpoint does not change response semantics; it only changes addressing.
+
+### GET for Read-Only Operations
+
+Browsers and most CDNs cache only `GET`, and they identify a response by its URL. An operation that only reads MAY therefore also be invoked with `GET`, with its arguments in the address:
+
+```
+GET /ops/{path}/{version}/{arg}...
+```
+
+| Operation              | Call                                                 |
+| ---------------------- | ---------------------------------------------------- |
+| `catalog.getItem:v1`   | `GET /ops/catalog/getItem/v1/456`                    |
+| `orders.listItems:v1`  | `GET /ops/orders/listItems/v1/123`                   |
+| `orders.cancelItem:v1` | `POST` only, because it has an effect                |
+
+This is an addition. `POST /call` and `POST /ops/{path}/{version}` work for every operation, whether or not it allows `GET`.
+
+#### Allowing GET
+
+An operation allows `GET` when its registry entry has a [`get` block](#get), which names the arguments that follow the version, in order. An operation without one does not allow it. An operation MUST NOT declare `get` unless all of these hold:
+
+- The service's `endpoints` array includes `"path"`.
+- `sideEffecting` is `false`.
+- `executionModel` is `"sync"`. An `async` or `stream` operation creates an operation instance or a subscription for its caller, which a cached response cannot do.
+- It can be invoked without `media`.
+- If `cache.scope` is `"public"`, it meets the conditions in [Caching a GET Response](#caching-a-get-response), including that `authScopes` is empty.
+- `get.path` names every property that `argsSchema` requires. It MAY also name optional ones.
+- Every argument in `get.path` is a top-level property of `args` whose schema accepts only strings. An operation that requires a number, boolean, object or array as an argument is `POST` only.
+- No argument in `get.path` is a credential, or is listed in `telemetry.sensitive` or contains a field that is. Addresses are written to logs, browser history and `Referer` headers.
+
+#### Address Rules
+
+- The first segment after the operation name that has the form of a version ends the name. Every segment after it is an argument.
+- Every argument in `get.path` MUST be present, in order. An address with too few or too many segments is rejected with `400`.
+- Each argument is one path segment, percent-encoded as UTF-8. The server MUST split the path into segments before it decodes them, so that an encoded `/` (`%2F`) stays inside its argument. It MUST decode each segment exactly once.
+- Decoded arguments are strings. The server validates them against `argsSchema` as it would for a `POST`, and MUST NOT convert them to another type.
+- An argument that is empty, `.` or `..` MUST NOT be sent by `GET`. URL parsers remove dot segments even when they are percent-encoded, so the request would reach a different address. Clients MUST use `POST` for these values. A server that receives one anyway MUST reject it with `400`, as it MUST for malformed percent-encoding or invalid UTF-8. It MUST also reject an address whose name segments are empty or contain `.`, so that each operation has one address. It MUST NOT drop an empty segment, such as the one a trailing `/` creates.
+- Clients SHOULD use `POST` for values that contain `/` or `\`, which some proxies decode or reject, and for addresses longer than 8,000 octets.
+- An optional argument that `get.path` does not name cannot be given by `GET`. The operation runs as if it had been omitted.
+- Query parameters are reserved for a later version of this specification. A server MUST reject a `GET` with a query string with `400`, rather than ignore it. Where the server can see one, an empty query string (a trailing `?`) counts.
+
+`GET` has no body, so there is no envelope and no `ctx`. The server generates the `requestId`. Credentials go in the `Authorization` header, as for every HTTP call, and trace context in the standard `traceparent` header. A caller that needs any other `ctx` field uses `POST`.
+
+#### Status Codes
+
+The status codes are the same as for `POST`, with these additions:
+
+- `GET` or `HEAD` on an operation that does not allow it is `405`, with `Allow: POST`, when the address has no arguments.
+- `POST` to an address that includes arguments, on an operation that allows `GET`, is `405`, with `Allow: GET, HEAD`. A `POST` carries its arguments in the body.
+- An address that includes arguments, on an operation that does not allow `GET`, is `400` for every method: no method would make it valid.
+- An operation that does not exist is `400`, and one that has been removed is `410`, as for `POST`.
+
+`HEAD` works wherever `GET` does. It returns the same status and headers, with no body.
+
+#### Caching a GET Response
+
+The server MUST set `Cache-Control` on every response to a `GET` operation call:
+
+| Response                                                                     | `Cache-Control`                    |
+| ---------------------------------------------------------------------------- | ---------------------------------- |
+| `200` with `state: "complete"` and an inline `result`, `cache.enabled: true` | From the registry's `cache` block  |
+| `304`                                                                        | The same as the `200` would have   |
+| Everything else                                                              | `no-store`                         |
+
+"Everything else" includes:
+
+- Domain errors. They are `200` with `state: "error"`, so a cache would otherwise keep them as successes.
+- Protocol errors. HTTP lets caches store `404`, `405` and `410` when nothing tells them not to.
+- `202` and `303`. Their `location` belongs to one run and can carry credentials. This includes a `sync` operation that [escalates](#synchronous-timeout-behavior).
+- Every response of an operation without `cache.enabled: true`. Such an operation can still allow `GET`.
+
+**A `public` response is served without an auth check.** A shared cache answers from its store, so the request never reaches the server, and `public` permits this even when the first request carried an `Authorization` header. An operation that declares `get` MUST NOT use `cache.scope: "public"` unless anyone who can reach the cache may read its result. For such an operation:
+
+- `authScopes` MUST be empty.
+- The server MUST answer a `GET` that carries no credentials. Otherwise the same caller would get `200` from a cache and `401` from the server.
+- The whole response MUST be the same for every caller, not only `result`. In particular it MUST NOT include `meta.tenantId`.
+
+Use `"private"` or `"tenant"` for everything else.
+
+**`Vary`.** With `"private"` or `"tenant"`, the response MUST include `Vary: Authorization`, so that a browser does not show one user's result to the next. If the server also accepts credentials in another header, such as `Cookie`, `Vary` MUST name that too. With any scope, `Vary` MUST name every other request header that affects the result.
+
+**Cached copies outlive changes on the server.** A cache can keep answering for up to `ttl` after an operation is removed, or after its access is restricted. For an operation with a `sunset` date, `max-age` SHOULD NOT extend past that date. Before restricting a `public` operation, lower its `ttl` first, or purge the caches.
+
+**`POST` to the same address.** When `get.path` is empty, `GET` and `POST` share one URL, and HTTP caches discard their stored `GET` response after a successful `POST` to it ([RFC 9111, section 4.4](https://www.rfc-editor.org/rfc/rfc9111#section-4.4)). Callers SHOULD use `GET` for these operations.
+
+**`requestId` in a cached response** identifies the run that produced the result. The same is true of `meta`. Callers of `GET` MUST NOT expect a `requestId` of their own, or use it to correlate their request.
+
+#### Example
+
+```
+GET /ops/catalog/getItem/v1/456 HTTP/1.1
+Host: api.example.com
+
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: public, max-age=300
+ETag: W/"sha256:9f2c..."
+
+{
+  "requestId": "0b7e7f0e-5d0c-4a53-9f0e-2f1f3c1f7a11",
+  "state": "complete",
+  "result": { "itemId": "456", "name": "Desk lamp" }
+}
+```
+
+After five minutes the cache asks again, and the item has not changed:
+
+```
+GET /ops/catalog/getItem/v1/456 HTTP/1.1
+Host: api.example.com
+If-None-Match: W/"sha256:9f2c..."
+
+HTTP/1.1 304 Not Modified
+Cache-Control: public, max-age=300
+ETag: W/"sha256:9f2c..."
+```
 
 ---
 
@@ -415,13 +562,14 @@ The system MUST return a descriptive payload whenever possible.
 | 200    | Successful synchronous completion.                                                                                                                     |
 | 202    | Accepted — result not yet ready, or resource at a location requiring credentials or a transport change. See note below.                                |
 | 303    | Resource available via HTTP(S) redirect that can be safely auto-followed using standard client behavior. See note below.                               |
-| 304    | Not Modified — used by the path-based endpoint when a conditional `If-None-Match` request matches the current ETag. Body MUST be empty.                |
+| 304    | Not Modified — the `If-None-Match` of a `GET` or `HEAD` matches the current ETag. Never a response to `POST`. Body MUST be empty.                      |
 | 400    | Invalid operation — the request is malformed, the operation does not exist, or the arguments fail schema validation. The error payload describes why.  |
 | 401    | Authentication invalid.                                                                                                                                |
 | 403    | Authentication valid but insufficient.                                                                                                                 |
 | 404    | Resource not found — the requested operation result, chunk, or media object does not exist or has expired.                                             |
-| 405    | Method not allowed — the HTTP method is not supported for the requested endpoint.                                                                      |
+| 405    | Method not allowed — the HTTP method is not supported for the requested endpoint, or the operation does not allow `GET`.                               |
 | 410    | Operation removed — the operation existed but has been removed (past its sunset date). The error payload includes `replacement` if a successor exists. |
+| 412    | Precondition failed — a `POST` carried an `If-None-Match` that matches. See [Conditional Requests](#conditional-requests).                             |
 | 429    | Too many requests — the caller is polling too frequently. The `retryAfterMs` field indicates how long to wait before retrying. See note below.         |
 | 500    | Internal failure with full error payload.                                                                                                              |
 | 502    | Upstream dependency failure.                                                                                                                           |
@@ -447,17 +595,21 @@ The system MUST return a descriptive payload whenever possible.
 
 ## Caching
 
-The `POST /call` endpoint is not cacheable by HTTP intermediaries by design — operation semantics live in the envelope, not the URL or method. Caching is an orthogonal concern handled by one of three mechanisms, declared per-operation in the registry's `cache` block.
+The `POST /call` endpoint is not cacheable by HTTP intermediaries by design — operation semantics live in the envelope, not the URL or method. Caching is an orthogonal concern handled by one of the mechanisms below, declared per-operation in the registry's `cache` block.
 
 ### Server-Side Operation Cache
 
-The server MAY cache results internally, keyed by operation name and arguments. The `cache` block in the registry declares caching intent per operation — TTL, scope, vary dimensions, and invalidation tags. The server controls cache keys, invalidation, and TTL; HTTP intermediaries see only `POST /call` and treat each invocation as uncacheable.
+The server MAY cache results internally, keyed by operation name, arguments and, unless the result is `public`, the caller or tenant. See [Cache Key and ETag](#cache-key-and-etag). The `cache` block in the registry declares caching intent per operation — TTL, scope, vary dimensions, and invalidation tags. The server controls cache keys, invalidation, and TTL; HTTP intermediaries see only `POST /call` and treat each invocation as uncacheable.
 
 ### Path-Based Endpoint (Infrastructure-Cacheable)
 
-When the registry's top-level `endpoints` array includes `"path"`, callers MAY invoke any operation via [`POST /ops/{path}/{version}`](#path-based-operation-endpoint). For operations where `cache.enabled: true`, the server emits an `ETag` derived from the canonicalized operation name and args, plus `Cache-Control` headers driven by the registry's `cache` block. Edge proxies and CDNs that understand body-aware POST caching can cache responses at the infrastructure layer; clients can use `If-None-Match` to receive `304 Not Modified`.
+When the registry's top-level `endpoints` array includes `"path"`, callers MAY invoke any operation via [`POST /ops/{path}/{version}`](#path-based-operation-endpoint). That gives each operation its own URL, but it does not make the response cacheable: under HTTP, a cache never answers a `POST` from its store.
 
-Cacheability is per-operation, not per-endpoint: it follows `cache.enabled`, which MUST be `false` for side-effecting operations. The path binding makes responses *addressable* in cache infrastructure; the registry decides whether they are *cached*.
+An operation that should be cached by HTTP infrastructure declares [`get`](#get-for-read-only-operations), which gives each set of arguments its own URL. Where `cache.enabled: true`, the server emits an `ETag` derived from the operation name and the result, plus `Cache-Control` headers driven by the registry's `cache` block, and clients can use `If-None-Match` to receive `304 Not Modified`.
+
+Some edge proxies can be configured to cache a `POST` by its request body. That is an extension outside HTTP, and this specification does not define it.
+
+Cacheability is per-operation, not per-endpoint: it follows `cache.enabled`, which MUST be `false` for side-effecting operations. `GET` makes responses *addressable* in cache infrastructure; the registry decides whether they are *cached*.
 
 ### Location Indirection (Cacheable Resources)
 
@@ -841,6 +993,7 @@ These changes do not require a new version. The operation keeps its existing `:v
 - Add an optional slot to `mediaSchema`
 - Widen a type (e.g. `integer` → `number`, enum gains a value)
 - Relax a constraint (e.g. reduce `minLength`, increase `maxBytes`)
+- Add a `get` block to an operation that had none
 
 #### Client Obligations for Safe Changes
 
@@ -874,6 +1027,8 @@ These changes require a new version (`op.name:v{N+1}`):
 - Make an optional field required
 - Change the `executionModel` (e.g. `sync` → `async`)
 - Remove an accepted MIME type from `mediaSchema`
+- Remove the `get` block, or change the names, number or order of the arguments in `get.path`
+- Any change after which an operation that declares `get` no longer meets [Allowing GET](#allowing-get), even one listed above as safe (e.g. widening an argument in `get.path` from a string to a string or a number)
 
 When a breaking change is needed, introduce the new version (e.g. `orders.getItem:v2`) and deprecate the old version (e.g. `orders.getItem:v1`). Both versions coexist in the registry until the old version's sunset date.
 
@@ -963,6 +1118,9 @@ The generation mechanism is an implementation detail. The spec requires only tha
     "vary": [],
     "tags": []
   },
+  "get": {
+    "path": []
+  },
   "telemetry": {
     "spanName": "namespace.operation",
     "attributes": [],
@@ -987,7 +1145,7 @@ The generation mechanism is an implementation detail. The spec requires only tha
 - `executionModel` — Required. One of `sync`, `async`, `stream`. Determines response semantics: `sync` returns a result on the same call, `async` returns 202 with a polling location, `stream` returns 202 with stream metadata.
 - `sideEffecting` — Required. `true` if invoking the operation mutates state. Side-effecting operations MUST set `cache.enabled: false` and SHOULD set `idempotency.supported: true`.
 
-The endpoints through which an operation can be invoked (`POST /call` and optionally `POST /ops/{path}/{version}`) are a service-level capability declared in the top-level `endpoints` field of the registry response — see [Self-Description Endpoint](#self-description-endpoint). Per-operation endpoint declarations are not part of the registry entry: when the server supports the path binding, it supports it for every operation in the registry.
+The endpoints through which an operation can be invoked (`POST /call` and optionally `POST /ops/{path}/{version}`) are a service-level capability declared in the top-level `endpoints` field of the registry response — see [Self-Description Endpoint](#self-description-endpoint). When the server supports the path binding, it supports `POST` for every operation in the registry, so that is not declared per operation. `GET` is, because only some operations can allow it: see [GET](#get).
 
 ### Schemas
 
@@ -998,7 +1156,7 @@ The endpoints through which an operation can be invoked (`POST /call` and option
 
 ### Auth
 
-- `authScopes` — Required. Array of scopes the caller must hold. Empty array means no scope required (still subject to authentication).
+- `authScopes` — Required. Array of scopes the caller must hold. Empty array means no scope required (still subject to authentication, except for a `GET` of a [`public` operation](#caching-a-get-response)).
 
 ### Synchronous Execution
 
@@ -1028,15 +1186,23 @@ Operations that omit the `idempotency` block MUST be treated as `{ supported: fa
 The `cache` block declares server-side caching intent and the headers the server emits on path-based responses.
 
 - `cache.enabled` — Required when present. `true` if the operation's response is cacheable.
-- `cache.ttl` — Required when `enabled: true`. Cache lifetime in seconds. The server emits `Cache-Control: max-age={ttl}` on path-based responses.
+- `cache.ttl` — Required when `enabled: true`. Cache lifetime in seconds. The server emits `Cache-Control: max-age={ttl}` on path-based responses that may be cached; see [Caching a GET Response](#caching-a-get-response).
 - `cache.scope` — Required when `enabled: true`. One of:
   - `"public"` — Cacheable by shared caches (CDN, proxy). Emitted as `Cache-Control: public`.
   - `"private"` — Cacheable only by the end-client. Emitted as `Cache-Control: private`.
   - `"tenant"` — Cacheable per-tenant. Emitted as `Cache-Control: private` plus a `Vary` header that includes the tenant identity (typically `Authorization` or a tenant header).
-- `cache.vary` — Optional. Array of cache key dimensions beyond URL + body hash. Values may name HTTP headers (`"Authorization"`) or argument paths (`"args.locale"`). The server adds matching `Vary` headers and incorporates the named dimensions into the ETag.
+- `cache.vary` — Optional. Array of cache key dimensions beyond the [cache key](#cache-key-and-etag). Values may name HTTP headers (`"Authorization"`) or argument paths (`"args.locale"`). The server adds a `Vary` header for each named HTTP header. Argument paths are never sent in `Vary`: arguments are already part of the cache key, in the hash for `POST` and in the URL for `GET`.
 - `cache.tags` — Optional. Array of opaque tags for cache invalidation systems (e.g. surrogate-key purging on Cloudflare/Fastly).
 
 Operations that omit the `cache` block MUST be treated as `{ enabled: false }`. Side-effecting operations MUST NOT set `enabled: true`.
+
+### GET
+
+The `get` block declares that the operation can also be invoked with [`GET`](#get-for-read-only-operations). An operation that omits it does not allow `GET`.
+
+- `get.path` — Required when `get` is present. Array of argument names, in the order they follow the version in the address. An empty array means the operation takes no arguments by `GET`.
+
+The conditions an operation has to meet are listed in [Allowing GET](#allowing-get). Tooling that generates the registry SHOULD check them and fail the build when one is not met.
 
 ### Telemetry
 
@@ -1073,7 +1239,7 @@ Operation-level error codes are NOT carried in this registry. They are served se
 
 ### Examples
 
-#### Sync, cacheable, path-eligible
+#### Sync, cacheable, allows GET
 
 ```json
 {
@@ -1086,16 +1252,16 @@ Operation-level error codes are NOT carried in this registry. They are served se
     "required": ["itemId"]
   },
   "resultSchema": {},
-  "authScopes": ["catalog:read"],
+  "authScopes": [],
   "sync": { "maxMs": 250, "onTimeout": "fail" },
   "idempotency": { "supported": false, "required": false },
   "cache": {
     "enabled": true,
     "ttl": 300,
     "scope": "public",
-    "vary": ["args.locale"],
     "tags": ["catalog"]
   },
+  "get": { "path": ["itemId"] },
   "telemetry": {
     "spanName": "catalog.getItem",
     "attributes": ["itemId"],
@@ -1197,7 +1363,7 @@ Returns the operation registry as a JSON object:
 - `schemaHash` — Required. SHA-256 hash of the canonicalized registry, prefixed with `sha256:`. Computed by canonicalizing the entire response object excluding the `schemaHash` field itself, using the same canonicalization rules as the [Path-Based Operation Endpoint cache key](#canonicalization-rules). The hash changes whenever any operation's metadata changes — even an addition. Clients and agents SHOULD compare `schemaHash` to detect changes more reliably than `callVersion`, which only moves on spec-level revisions.
 - `endpoints` — Required. Array declaring which invocation forms the server supports for every operation in this registry. Values:
   - `"rpc"` — `POST /call` with the canonical envelope. Always present.
-  - `"path"` — `POST /ops/{path}/{version}` per [Path-Based Operation Endpoint](#path-based-operation-endpoint). Optional service-level binding; when present, it applies to every operation in `operations` regardless of execution model or side-effects. Cacheability still derives from each operation's `cache` block.
+  - `"path"` — `POST /ops/{path}/{version}` per [Path-Based Operation Endpoint](#path-based-operation-endpoint). Optional service-level binding; when present, it applies to every operation in `operations` regardless of execution model or side-effects. Cacheability still derives from each operation's `cache` block. It is also what operations with a [`get` block](#get) need in order to be invoked with `GET`; there is no separate value for that.
 - `errorsUrl` — Optional. Path or absolute URL where the error catalog is served, per [Errors Endpoint](#errors-endpoint). Defaults to `/.well-known/errors` when omitted.
 - `operations` — Required. Array of registry entries describing every available operation.
 
@@ -1283,7 +1449,7 @@ Returns the catalog of error codes the server can produce. Errors are split out 
 
 - `callVersion` — Required. Same meaning as `/.well-known/ops`.
 - `schemaHash` — Required. SHA-256 hash of the canonicalized error catalog (excluding the `schemaHash` field itself), prefixed with `sha256:`. Independent of the registry's `schemaHash`.
-- `service` — Required. Array of error entries that apply to every endpoint. Includes protocol-level errors (`400`, `401`, `403`, `404`, `405`, `410`, `429`, `500`, `502`, `503`) and cross-cutting domain errors (e.g. `TIMEOUT`).
+- `service` — Required. Array of error entries that apply to every endpoint. Includes protocol-level errors (`400`, `401`, `403`, `404`, `405`, `410`, `412`, `429`, `500`, `502`, `503`) and cross-cutting domain errors (e.g. `TIMEOUT`).
 - `operations` — Required. Map of operation name to array of operation-specific error entries. Each entry describes a domain error the named operation may emit.
 
 ### Error Entry Fields
@@ -1384,6 +1550,8 @@ The primary and reference binding.
 `POST /call` with JSON body (`application/json`). When the invocation includes inline media attachments, the request uses `multipart/form-data` with the envelope JSON in a part named `envelope` and binary attachments in named parts. Response is always JSON.
 
 Servers MAY additionally expose every operation at `POST /ops/{path}/{version}` per the [Path-Based Operation Endpoint](#path-based-operation-endpoint). The body is the same envelope with `op` omitted. The path binding is a service-level capability advertised via the top-level `endpoints` array on `/.well-known/ops`; when present, it applies to every operation in the registry.
+
+Operations that declare a [`get` block](#get) can also be invoked with `GET /ops/{path}/{version}/{arg}...`, with the arguments in the address and no envelope. See [GET for Read-Only Operations](#get-for-read-only-operations).
 
 **Auth mechanism:**
 `Authorization` header. The envelope `auth` block is not used.
