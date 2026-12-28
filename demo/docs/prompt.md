@@ -1226,7 +1226,7 @@ These behaviors are required by the OpenCALL spec and MUST be implemented:
 
 ### Registry
 
-- [ ] `GET /.well-known/ops` returns `{ callVersion: "2026-02-10", operations: [...] }`
+- [ ] `GET /.well-known/ops` returns `{ callVersion: "2026-12-28", operations: [...] }`
 - [ ] Each operation entry includes all required registry fields per spec
 - [ ] `Cache-Control` and `ETag` headers on registry responses
 - [ ] Registry is generated from JSDoc annotations + Zod schemas at boot time

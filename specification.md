@@ -1349,7 +1349,7 @@ Returns the operation registry as a JSON object:
 
 ```json
 {
-  "callVersion": "2026-02-10",
+  "callVersion": "2026-12-28",
   "schemaHash": "sha256:...",
   "endpoints": ["rpc", "path"],
   "errorsUrl": "/.well-known/errors",
@@ -1402,7 +1402,7 @@ Returns the catalog of error codes the server can produce. Errors are split out 
 
 ```json
 {
-  "callVersion": "2026-02-10",
+  "callVersion": "2026-12-28",
   "schemaHash": "sha256:...",
   "service": [
     {

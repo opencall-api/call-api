@@ -57,7 +57,7 @@ export interface Registry {
 
 export function buildRegistry(): Registry {
   return {
-    callVersion: "2026-02-10",
+    callVersion: "2026-12-28",
     endpoints: ["rpc", "path"],
     operations: [
       {

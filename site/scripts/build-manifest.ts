@@ -44,7 +44,7 @@ export function buildManifest(input: ManifestInput): Manifest {
 
 async function main(): Promise<void> {
   const siteBase = process.env.SITE_BASE ?? "https://opencall-api.com"
-  const callVersion = process.env.CALL_VERSION ?? "2026-02-10"
+  const callVersion = process.env.CALL_VERSION ?? "2026-12-28"
   const manifest = buildManifest({ siteBase, callVersion })
 
   const repoRoot = resolve(import.meta.dir, "..", "..")

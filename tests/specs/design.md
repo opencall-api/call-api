@@ -100,7 +100,7 @@ Exports Zod schemas:
 
 - Uses `zodToJsonSchema()` for each Zod schema
 - Strips `$schema` key from embedded schemas
-- Builds full registry: `{ callVersion: "2026-02-10", operations: [...] }`
+- Builds full registry: `{ callVersion: "2026-12-28", operations: [...] }`
 
 ### 4. Router (`router.ts`)
 

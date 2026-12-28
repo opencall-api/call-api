@@ -114,7 +114,7 @@ This returns the operation registry — schemas, execution models, auth requirem
 
 ```json
 {
-  "callVersion": "2026-02-10",
+  "callVersion": "2026-12-28",
   "operations": [
     {
       "op": "orders.getItem:v1",

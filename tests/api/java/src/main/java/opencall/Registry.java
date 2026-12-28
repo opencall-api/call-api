@@ -89,7 +89,7 @@ public final class Registry {
 
     public static Map<String, Object> buildRegistry() {
         LinkedHashMap<String, Object> registry = new LinkedHashMap<>();
-        registry.put("callVersion", "2026-02-10");
+        registry.put("callVersion", "2026-12-28");
         registry.put("endpoints", List.of("rpc", "path"));
 
         List<Map<String, Object>> operations = new ArrayList<>();
