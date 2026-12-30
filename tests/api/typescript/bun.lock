@@ -5,14 +5,14 @@
     "": {
       "name": "opencall-todo-typescript",
       "dependencies": {
-        "@opencall/server": "^0.6.0",
+        "@opencall/server": "^0.6.1",
         "@opencall/types": "^0.4.0",
         "zod": "^4.4.3",
       },
     },
   },
   "packages": {
-    "@opencall/server": ["@opencall/server@0.6.0", "", { "dependencies": { "@opencall/types": "^0.4.0" }, "peerDependencies": { "typescript": "^5", "zod": "^4.4.3" }, "bin": { "opencall-generate-ops": "dist/cli/generate-ops.js", "opencall-generate-error-catalog": "dist/cli/generate-error-catalog.js", "opencall-generate-server-registry": "dist/cli/generate-server-registry.js" } }, "sha512-3mEKRZKsjZuZBr3V4WmDKAffDNVOXbLP89epIxa9piMaf736iibuYaKHYadR5yXJ7KkBGgbCAnCQlRYKSsZKLQ=="],
+    "@opencall/server": ["@opencall/server@0.6.1", "", { "dependencies": { "@opencall/types": "^0.4.0" }, "peerDependencies": { "typescript": "^5", "zod": "^4.4.3" }, "bin": { "opencall-generate-ops": "dist/cli/generate-ops.js", "opencall-generate-error-catalog": "dist/cli/generate-error-catalog.js", "opencall-generate-server-registry": "dist/cli/generate-server-registry.js" } }, "sha512-zjiSFlF5/f5w0LjqNlgNvapvktKlGhuWrpLnIvQAA7dwLpCO7so6kU7u0DJzW7rJ9dta5nhTpnHvpvPzoZmmHA=="],
 
     "@opencall/types": ["@opencall/types@0.4.0", "", { "peerDependencies": { "typescript": "^5", "zod": "^4.4.3" } }, "sha512-yR+SgTDGRYJ3Or94XHK42BwPCUt54Jl6b8v8IdnwEo7qyOHahLvhLHK5R66rW4SNH4w83vmIPltVzF8n/7cctg=="],
 
