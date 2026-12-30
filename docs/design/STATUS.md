@@ -58,5 +58,5 @@ A real CDN has not been tried.
 - [ ] Try it behind a real CDN
 - [x] `GET` in the reference servers, with shared tests
 - [x] `GET` and path addresses in the demo
-- [x] `callVersion` and package versions: `@opencall/types` 0.4.0, `@opencall/server` 0.6.0, `@opencall/client` 0.3.0
-- [ ] The default `callVersion` in `@opencall/server` is still `2026-02-10`. The demo sets its own until the next `ts-tools` release
+- [x] `callVersion` and package versions: `@opencall/types` 0.4.1, `@opencall/server` 0.6.1, `@opencall/client` 0.3.1
+- [x] `@opencall/server` 0.6.1 reports `2026-12-28` by default, and the demo and the TypeScript reference server use its value

@@ -24,7 +24,6 @@ export async function buildRegistry(): Promise<void> {
   const { registry, modules, json, etag } = await buildServerRegistry({
     opsDir,
     endpoints: ["rpc", "path"],
-    callVersion: process.env.CALL_VERSION || "2026-12-28",
   });
   cachedRegistry = registry;
   cachedJson = json;

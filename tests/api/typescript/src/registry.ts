@@ -1,4 +1,5 @@
 import type { CachePolicy, GetPolicy, RegistryEndpoint } from "@opencall/types";
+import { SPEC_VERSION } from "@opencall/server";
 import { z } from "zod";
 import {
   CreateTodoArgsSchema,
@@ -57,7 +58,7 @@ export interface Registry {
 
 export function buildRegistry(): Registry {
   return {
-    callVersion: "2026-12-28",
+    callVersion: SPEC_VERSION,
     endpoints: ["rpc", "path"],
     operations: [
       {
