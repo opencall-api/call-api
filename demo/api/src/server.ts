@@ -11,6 +11,9 @@ const ALLOWED_ORIGINS = [
   process.env.APP_URL || "http://localhost:8000",
 ];
 
+/** Cloudflare adds the last two. Without this, scripts could not read them. */
+const EXPOSED_HEADERS = "ETag, Age, CF-Cache-Status";
+
 /**
  * Build CORS headers for a given request origin.
  * Returns empty Access-Control-Allow-Origin if origin is not allowed.
@@ -21,7 +24,7 @@ function corsHeaders(origin: string | null): Record<string, string> {
     "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Methods": "POST, GET, HEAD, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, If-None-Match",
-    "Access-Control-Expose-Headers": "ETag",
+    "Access-Control-Expose-Headers": EXPOSED_HEADERS,
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Max-Age": "86400",
   };
@@ -37,6 +40,20 @@ function withCors(response: Response, origin: string | null): Response {
   }
   // The headers above depend on Origin, so a cached response is for one origin.
   response.headers.append("Vary", "Origin");
+  return response;
+}
+
+/**
+ * Add CORS headers to the answer to a GET operation call. A CDN gives one stored
+ * `public` answer to every site, and Cloudflare ignores Vary unless told not to,
+ * so that answer must not depend on Origin.
+ */
+function withGetCors(response: Response, origin: string | null): Response {
+  if (!response.headers.get("Cache-Control")?.startsWith("public")) {
+    return withCors(response, origin);
+  }
+  response.headers.set("Access-Control-Allow-Origin", "*");
+  response.headers.set("Access-Control-Expose-Headers", EXPOSED_HEADERS);
   return response;
 }
 
@@ -74,7 +91,7 @@ export async function startServer() {
         if (answered.ctx?.analyticsId && answered.ctx.tokenType) {
           incrementApiCalls(answered.ctx.analyticsId, answered.ctx.tokenType);
         }
-        return withCors(answered.response, origin);
+        return withGetCors(answered.response, origin);
       }
 
       // Route: POST /call and POST /ops/{path}/{version}

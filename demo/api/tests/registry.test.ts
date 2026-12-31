@@ -39,6 +39,7 @@ describe("GET /.well-known/ops", () => {
     const expectedSync = [
       "catalog.list:v1",
       "catalog.listLegacy:v1",
+      "catalog.summary:v1",
       "item.get:v1",
       "item.getMedia:v1",
       "item.reserve:v1",

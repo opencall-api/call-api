@@ -92,3 +92,10 @@ function mapRow(row: Record<string, unknown>): CatalogItem {
     availableCopies: row.available_copies as number,
   };
 }
+
+export function countByType(db: Database): Record<string, number> {
+  const rows = db
+    .query("SELECT type, COUNT(*) AS count FROM catalog_items GROUP BY type ORDER BY type")
+    .all() as Array<{ type: string; count: number }>;
+  return Object.fromEntries(rows.map((row) => [row.type, row.count]));
+}

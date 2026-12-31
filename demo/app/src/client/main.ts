@@ -6,6 +6,7 @@ import { initCatalog } from './pages/catalog';
 import { initItemDetail } from './pages/item-detail';
 import { initAccount } from './pages/account';
 import { initReports } from './pages/reports';
+import { initCaching } from './pages/caching';
 import { initAuth } from './pages/auth-page';
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -38,6 +39,9 @@ document.addEventListener('DOMContentLoaded', function () {
       break;
     case 'reports':
       initReports();
+      break;
+    case 'caching':
+      initCaching();
       break;
     default:
       // Unknown page, do nothing
