@@ -2030,3 +2030,34 @@ select.input {
     overflow: visible;
   }
 }
+
+/* CDN caching page */
+.caching-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.caching-page h2 {
+  font-size: 1.15rem;
+  margin: 2rem 0 0.5rem;
+}
+
+.caching-scroll,
+.caching-command {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.caching-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.caching-table th,
+.caching-table td {
+  padding: 0.5rem;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}

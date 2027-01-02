@@ -1,6 +1,6 @@
 import { APP_CSS } from "./assets.ts";
 import { resolveSession, handleAuthPage, handleAuthSubmit, handleLogout } from "./auth.ts";
-import { renderDashboard, renderCatalog, renderItem, renderAccount, renderReports } from "./pages.ts";
+import { renderDashboard, renderCatalog, renderItem, renderAccount, renderReports, renderCaching } from "./pages.ts";
 import { join, dirname } from "node:path";
 import type { Session } from "./session.ts";
 
@@ -194,6 +194,12 @@ Allow: /
       if (path === "/api/reset" && request.method === "POST") {
         // Sessions are now stateless signed cookies — nothing to clear server-side
         return jsonResponse({ message: "OK" });
+      }
+
+      // ── Public pages ──────────────────────────────────────────────
+
+      if (path === "/caching" && request.method === "GET") {
+        return htmlResponse(renderCaching());
       }
 
       // ── Authenticated page routes ─────────────────────────────────

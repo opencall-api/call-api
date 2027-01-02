@@ -8,6 +8,7 @@ The demo exists to show how a single `POST /call` endpoint serves both human-dri
 
 - **Operation dispatch** — every action (`catalog.list:v1`, `item.reserve:v1`, `patron.get:v1`, etc.) goes through one `POST /call` endpoint with a JSON envelope.
 - **Cacheable reads** — `item.get:v1` can also be called with `GET /ops/item/get/v1/{itemId}`. The browser keeps the result, and gets a `304` when it has not changed.
+- **CDN caching** — `GET /ops/catalog/summary/v1` is public, so Cloudflare answers it for 60 seconds without asking the API. See it at [demo.opencall-api.com/caching](https://demo.opencall-api.com/caching).
 - **Async lifecycle** — report generation returns `202 Accepted`, the client polls `GET /ops/:id` until completion, then retrieves output via chunked `GET /ops/:id/chunks`.
 - **Scoped auth** — tokens carry fine-grained scopes (`catalog:read`, `item:reserve`, `item:return`, `report:generate`). The auth page lets you selectively disable scopes to see how the API rejects under-scoped requests.
 - **Agent discovery** — `GET /.well-known/ops` returns a machine-readable operation registry. AI agents read this to understand available operations without documentation.
@@ -72,6 +73,7 @@ demo/
     run-local.sh  Start all 4 services locally
     deploy.sh     Full production deployment (Cloud Run + Firebase)
     setup.sh      Initial GCP project setup
+    setup-cache-rule.sh  Cloudflare cache rule for GET operation calls
     setup-scheduler.sh  Cloud Scheduler setup for periodic DB reset
     launch.sh     Alternative launcher
 ```
@@ -121,11 +123,14 @@ APP_URL=https://demo.opencall-api.com API_URL=https://api.opencall-api.com bash 
 ## Testing
 
 ```bash
-# API server tests (99 tests across 9 files)
+# API server tests
 cd api && bun test
 
-# App server tests (34 tests across 2 files)
+# App server tests
 cd app && bun test
+
+# The published API behind its CDN (takes just over a minute)
+bun test live-tests
 ```
 
 ## Deploying
@@ -137,6 +142,14 @@ bash scripts/deploy.sh
 ```
 
 It reads production URLs from environment or defaults to the `opencall-api.com` custom domains.
+
+### The CDN
+
+`api.opencall-api.com` is behind Cloudflare, which does not cache API responses unless a cache rule says so. The rule in `cloudflare/cache-rule.json` covers `/ops/` and follows the headers that the API sends: a response with no `Cache-Control` is not stored, and `max-age` reaches the browser unchanged. To create or update it, with a token that has **Zone > Cache Rules > Edit**:
+
+```bash
+CLOUDFLARE_API_TOKEN=... bash scripts/setup-cache-rule.sh
+```
 
 ## Adding features
 

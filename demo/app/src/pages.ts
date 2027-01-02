@@ -3,6 +3,7 @@ import type { Session } from "./session.ts";
 
 const AGENTS_URL = process.env.AGENTS_URL || "http://localhost:8888";
 const WWW_URL = process.env.WWW_URL || "http://localhost:8080";
+const API_URL = process.env.API_URL || "http://localhost:3000";
 
 /**
  * Escape HTML special characters to prevent XSS.
@@ -52,6 +53,9 @@ function layout(page: string, title: string, content: string, session: Session):
         </a>
         <a href="/reports" class="nav-link${page === "reports" ? " active" : ""}">
           <span class="nav-icon">&#128202;</span> Reports
+        </a>
+        <a href="/caching" class="nav-link">
+          <span class="nav-icon">&#9889;</span> CDN Caching
         </a>
       </div>
 
@@ -176,4 +180,59 @@ export function renderReports(session: Session): string {
     </div>`;
 
   return layout("reports", "Reports", content, session);
+}
+
+/**
+ * Render the CDN caching page. It needs no session, because the operation that it
+ * calls needs no credentials.
+ */
+export function renderCaching(): string {
+  const address = `${API_URL}/ops/catalog/summary/v1`;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="ai-instructions" content="${AGENTS_URL}">
+  <title>CDN Caching - OpenCALL Demo Library</title>
+  <link rel="stylesheet" href="${APP_CSS}">
+</head>
+<body data-page="caching">
+  <main class="caching-page" id="caching-content" data-address="${escapeHtml(address)}">
+    <div class="page-header">
+      <h1>Answered by the CDN</h1>
+      <p><code>catalog.summary:v1</code> counts the library's titles. The answer is the same for
+      everyone, so the operation is marked <code>public</code> and a CDN may keep it for 60 seconds.</p>
+    </div>
+
+    <p>
+      <button class="btn btn-primary" id="caching-send">Send GET</button>
+      <a href="/" class="btn btn-outline">Demo Library</a>
+    </p>
+
+    <div class="caching-scroll">
+      <table class="caching-table">
+        <thead>
+          <tr><th>Answered by</th><th>Age</th><th>Time</th><th>requestId</th></tr>
+        </thead>
+        <tbody id="caching-rows"></tbody>
+      </table>
+    </div>
+    <p id="caching-result" class="text-muted text-sm"></p>
+
+    <h2>What to look for</h2>
+    <p>The API gives each answer that it makes a new <code>requestId</code>. When the same one comes
+    back again, the request never reached the API. After 60 seconds the CDN asks the API again and
+    the <code>requestId</code> changes. This page tells your browser not to use its own cache, so
+    every row went over the network.</p>
+
+    <h2>Try it yourself</h2>
+    <pre class="caching-command"><code>curl -i ${escapeHtml(address)}</code></pre>
+    <p>Run it twice and compare <code>cf-cache-status</code>, <code>age</code> and
+    <code>requestId</code>. The rules are in the
+    <a href="${WWW_URL}" target="_blank" rel="noopener">OpenCALL specification</a>.</p>
+  </main>
+  <script src="${APP_JS}"></script>
+</body>
+</html>`;
 }

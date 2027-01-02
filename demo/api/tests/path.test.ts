@@ -87,3 +87,41 @@ describe("other GET addresses under /ops/", () => {
     expect(await (await send("/ops/a/b/chunks/c")).json()).toEqual({ error: "Not found" });
   });
 });
+
+describe("GET of a public operation", () => {
+  const address = `${BASE_URL}/ops/catalog/summary/v1`;
+
+  test("answers without credentials, in a form that a CDN can share", async () => {
+    const res = await fetch(address, { headers: { Origin: "https://example.com" } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=60");
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(res.headers.get("Access-Control-Allow-Credentials")).toBeNull();
+    expect(res.headers.get("Vary")).toBeNull();
+
+    const { result } = (await res.json()) as { result: { total: number; byType: Record<string, number> } };
+    expect(result.total).toBeGreaterThan(0);
+    expect(Object.values(result.byType).reduce((a, b) => a + b, 0)).toBe(result.total);
+  });
+
+  test("answers 304 with the same headers", async () => {
+    const etag = (await fetch(address)).headers.get("ETag")!;
+    const res = await fetch(address, { headers: { "If-None-Match": etag } });
+    expect(res.status).toBe(304);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+  });
+
+  test("still needs a token by POST", async () => {
+    const init = { method: "POST", body: "{}" };
+    expect((await fetch(address, init)).status).toBe(401);
+    expect((await send("/ops/catalog/summary/v1", init)).status).toBe(200);
+  });
+
+  test("private results and errors still depend on the origin", async () => {
+    for (const path of [`/ops/item/get/v1/${ITEM}`, "/ops/catalog/summary/v1/extra"]) {
+      const res = await send(path, { headers: { Origin: "http://localhost:8000" } });
+      expect(res.headers.get("Access-Control-Allow-Origin")).toBe("http://localhost:8000");
+      expect(res.headers.get("Vary")).toContain("Origin");
+    }
+  });
+});

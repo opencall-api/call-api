@@ -321,3 +321,13 @@ describe("Static and special routes", () => {
     expect(body.message).toBe("OK");
   });
 });
+
+// ── GET /caching ──────────────────────────────────────────────────────
+
+describe("GET /caching", () => {
+  test("shows the page without a session", async () => {
+    const res = await fetch(`${APP_BASE}/caching`, { redirect: "manual" });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("/ops/catalog/summary/v1");
+  });
+});
