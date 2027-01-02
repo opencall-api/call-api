@@ -1,6 +1,12 @@
 import { escapeHtml } from '../utils';
 
-const FROM_CDN = ['HIT', 'STALE', 'UPDATING', 'REVALIDATED'];
+/** Who answered, by Cloudflare's CF-Cache-Status. Anything else came from the API. */
+const ANSWERED_BY: Record<string, string> = {
+  HIT: 'CDN',
+  STALE: 'CDN',
+  UPDATING: 'CDN',
+  REVALIDATED: 'CDN, checked',
+};
 
 export function initCaching() {
   const content = document.getElementById('caching-content');
@@ -25,12 +31,12 @@ async function send(button: HTMLButtonElement, address: string) {
     if (body.state !== 'complete') throw new Error(body.error?.message || 'HTTP ' + res.status);
 
     const status = res.headers.get('CF-Cache-Status');
-    const cached = status !== null && FROM_CDN.includes(status);
+    const cdn = status === null ? undefined : ANSWERED_BY[status];
     const age = res.headers.get('Age');
     rows.insertAdjacentHTML('afterbegin',
       '<tr>' +
-        '<td><span class="badge ' + (cached ? 'badge-complete' : 'badge-info') + '">' +
-          (cached ? 'CDN' : 'API') + '</span> ' + escapeHtml(status || 'no CDN') + '</td>' +
+        '<td><span class="badge ' + (cdn ? 'badge-complete' : 'badge-info') + '">' +
+          (cdn || 'API') + '</span> ' + escapeHtml(status || 'no CDN') + '</td>' +
         '<td>' + (age === null ? '–' : escapeHtml(age) + ' s') + '</td>' +
         '<td>' + time + ' ms</td>' +
         '<td><code>' + escapeHtml(String(body.requestId).slice(0, 8)) + '</code></td>' +
