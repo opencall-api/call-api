@@ -44,9 +44,9 @@ function withCors(response: Response, origin: string | null): Response {
 }
 
 /**
- * Add CORS headers to the answer to a GET operation call. A CDN gives one stored
- * `public` answer to every site, and Cloudflare ignores Vary unless told not to,
- * so that answer must not depend on Origin.
+ * Add CORS headers to the answer to a GET operation call. A `public` answer is the
+ * same for every site, so it does not vary by Origin and any CDN can share it.
+ * (Cloudflare still keeps a copy per Origin: its default cache key includes it.)
  */
 function withGetCors(response: Response, origin: string | null): Response {
   if (!response.headers.get("Cache-Control")?.startsWith("public")) {

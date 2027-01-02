@@ -221,10 +221,16 @@ export function renderCaching(): string {
     <p id="caching-result" class="text-muted text-sm"></p>
 
     <h2>What to look for</h2>
-    <p>The API gives each answer that it makes a new <code>requestId</code>. When the same one comes
-    back again, the request never reached the API. After 60 seconds the CDN asks the API again and
-    the <code>requestId</code> changes. This page tells your browser not to use its own cache, so
-    every row went over the network.</p>
+    <p>The API gives each answer that it makes a new <code>requestId</code>, so a repeated one came
+    from the CDN's stored copy.</p>
+    <ul class="caching-notes">
+      <li><code>HIT</code>: the CDN answered, and the API never saw the request.</li>
+      <li><code>REVALIDATED</code>: the copy was over 60 seconds old, so the CDN sent its
+      <code>ETag</code> to the API. The API replied <code>304</code>, not changed, and the CDN keeps
+      the copy for another 60 seconds.</li>
+      <li><code>MISS</code> or <code>EXPIRED</code>: the API answered.</li>
+    </ul>
+    <p>This page tells your browser not to use its own cache, so every row went over the network.</p>
 
     <h2>Try it yourself</h2>
     <pre class="caching-command"><code>curl -i ${escapeHtml(address)}</code></pre>

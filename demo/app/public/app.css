@@ -2061,3 +2061,7 @@ select.input {
   white-space: nowrap;
   border-bottom: 1px solid var(--border);
 }
+
+.caching-notes {
+  margin: 0.5rem 0 1rem 1.25rem;
+}

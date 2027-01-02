@@ -51,11 +51,16 @@ The library was run behind two caches on 2026-12-28:
 - **Browser**: Chrome 133 on Android. A repeated `GET` did not reach the server, a stale one got `304`, a changed result got `200`, a second user did not see the first user's result, and a repeated `POST` always reached the server.
 - **Shared cache**: `http-cache-semantics`, an implementation of RFC 9111, in shared mode. `public` results were shared between callers; `private` results and errors were never stored.
 
-A real CDN has not been tried.
+The published demo was then tried behind Cloudflare on 2027-01-02, with the cache rule in `demo/cloudflare/cache-rule.json`. `demo/live-tests` repeats these checks:
+
+- A `public` result was answered from the CDN's store, with its `max-age` unchanged, to callers with and without a token. A caller that had the result got `304` from the CDN.
+- When the stored result expired, Cloudflare sent its `ETag` to the API, got `304`, and kept the result. So a `requestId` can repeat for longer than `ttl`.
+- `private` results, errors and polling responses were never stored.
+- Cloudflare ignores `Vary` by default, but its cache key includes `Origin`, so each calling site has its own copy.
 
 ## Remaining work
 
-- [ ] Try it behind a real CDN
+- [x] Try it behind a real CDN
 - [x] `GET` in the reference servers, with shared tests
 - [x] `GET` and path addresses in the demo
 - [x] `callVersion` and package versions: `@opencall/types` 0.4.1, `@opencall/server` 0.6.1, `@opencall/client` 0.3.1

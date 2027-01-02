@@ -22,19 +22,9 @@ async function get(url: string, headers: Record<string, string> = {}) {
   };
 }
 
-/** An answer from the CDN's store with at least `seconds` left. */
-async function stored(seconds: number) {
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const res = await get(SUMMARY);
-    if (res.cdn === "HIT") {
-      const left = TTL - Number(res.headers.get("Age") ?? 0);
-      if (left >= seconds) return res;
-      await Bun.sleep((left + 1) * 1000);
-    } else {
-      await Bun.sleep(500);
-    }
-  }
-  throw new Error("The CDN never answered from its store. Is the cache rule in place?");
+/** Cloudflare keeps a copy per Origin, so a new one starts with nothing stored. */
+function newSite(): Record<string, string> {
+  return { Origin: `https://${crypto.randomUUID()}.example` };
 }
 
 async function signIn(): Promise<string> {
@@ -47,42 +37,41 @@ async function signIn(): Promise<string> {
 }
 
 describe("a public operation", () => {
-  test("is answered by the CDN, with the operation's own lifetime", async () => {
-    const first = await stored(10);
-    const second = await get(SUMMARY);
+  test("is answered from the CDN's store, then checked with the API when it expires", async () => {
+    const site = newSite();
+    const first = await get(SUMMARY, site);
+    expect(first.cdn).toBe("MISS");
+
+    const stored = await get(SUMMARY, site);
+    expect(stored.cdn).toBe("HIT");
+    expect(stored.requestId).toBe(first.requestId!);
+    expect(stored.headers.get("Cache-Control")).toBe(`public, max-age=${TTL}`);
+    expect(stored.headers.get("Access-Control-Allow-Origin")).toBe("*");
+
+    // The API answers 304 to the CDN's ETag, so the stored answer stays in use.
+    await Bun.sleep((TTL + 2) * 1000);
+    const checked = await get(SUMMARY, site);
+    expect(checked.cdn).toBe("REVALIDATED");
+    expect(checked.requestId).toBe(first.requestId!);
+    expect((await get(SUMMARY, site)).cdn).toBe("HIT");
+  }, 90_000);
+
+  test("gives callers with and without a token the same stored answer", async () => {
+    const site = newSite();
+    const token = await signIn();
+    const first = await get(SUMMARY, { ...site, Authorization: `Bearer ${token}` });
+    const second = await get(SUMMARY, site);
     expect(second.cdn).toBe("HIT");
     expect(second.requestId).toBe(first.requestId!);
-    expect(second.headers.get("Cache-Control")).toBe(`public, max-age=${TTL}`);
-  }, 90_000);
-
-  test("gives every caller and every site the same stored answer", async () => {
-    const token = await signIn();
-    const first = await stored(10);
-    for (const headers of [
-      { Authorization: `Bearer ${token}` },
-      { Origin: "https://demo.opencall-api.com" },
-      { Origin: "https://example.com" },
-    ] as Record<string, string>[]) {
-      const res = await get(SUMMARY, headers);
-      expect(res.cdn).toBe("HIT");
-      expect(res.requestId).toBe(first.requestId!);
-      expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
-    }
-  }, 90_000);
+  });
 
   test("answers 304 from the CDN when the caller has the result", async () => {
-    const etag = (await stored(10)).headers.get("ETag")!;
-    const res = await get(SUMMARY, { "If-None-Match": etag });
+    const site = newSite();
+    const etag = (await get(SUMMARY, site)).headers.get("ETag")!;
+    const res = await get(SUMMARY, { ...site, "If-None-Match": etag });
     expect(res.status).toBe(304);
     expect(res.cdn).toBe("HIT");
-  }, 90_000);
-
-  test("is fetched again once its lifetime is over", async () => {
-    const first = await stored(1);
-    await Bun.sleep((TTL - Number(first.headers.get("Age") ?? 0) + 2) * 1000);
-    const next = await get(SUMMARY);
-    expect(next.requestId).not.toBe(first.requestId!);
-  }, 120_000);
+  });
 });
 
 describe("everything else under /ops/ stays out of the CDN", () => {
